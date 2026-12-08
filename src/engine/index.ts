@@ -1,6 +1,7 @@
 import type { KnobValues, Question, Skill } from '../lib/types'
 import { getSkill } from '../data/skills'
-import { makeCtx } from './shared'
+import { frac, L, makeCtx, n } from './shared'
+import { uid } from '../lib/math'
 import { g3g, g3mdA, g3mdB, g3mdC, g3mdD, g3nbt, g3nf, g3oaA, g3oaB, g3oaC, g3oaD } from './bank3'
 import { g4g, g4mdA, g4mdB, g4mdC, g4nbtA, g4nbtB, g4nfA, g4nfB, g4nfC, g4oaA, g4oaB, g4oaC } from './bank4'
 import { g5gA, g5gB, g5mdA, g5mdB, g5mdC, g5nbtA, g5nbtB, g5nbtC, g5nfA, g5nfB, g5oaA, g5oaB } from './bank5'
@@ -87,6 +88,49 @@ export function generateTest(items: BlueprintItem[]) {
   const seen = new Set<string>()
   const result: Question[] = []
   for (const item of items) {
+    if (item.skillId === '4.nf.a' && item.knobs.mode === 'line' && item.count >= 2 && item.count <= 3) {
+      const base = generateById(item.skillId, item.difficulty, item.knobs)
+      if (base.meta?.kind === 'ka-line' && base.meta.fracs.length >= item.count) {
+        const { fracs, commonDen } = base.meta
+        for (let i = 0; i < item.count; i++) {
+          const target = fracs[i]
+          const val = target.n / target.d
+          const ticks = Math.round(val * commonDen)
+          const q: Question = {
+            id: uid('q'),
+            skillId: base.skillId,
+            difficulty: base.difficulty,
+            prompt: L(
+              `Place ${frac(0, target.n, target.d)} on the number line (divided into ${n(commonDen).en} equal parts).`,
+              `Trage ${frac(0, target.n, target.d)} auf dem Zahlenstrahl ein (in ${n(commonDen).de} gleiche Teile geteilt).`,
+              `Ubica ${frac(0, target.n, target.d)} en la recta numérica (dividida en ${n(commonDen).es} partes iguales).`,
+            ),
+            response: { type: 'numberline', min: 0, max: 1, step: 1 / commonDen, fraction: true },
+            answer: { kind: 'number', value: val, tolerance: 0.001 },
+            steps: [
+              {
+                text: L(
+                  `Rewrite ${frac(0, target.n, target.d)} with denominator ${n(commonDen).en}: ${frac(0, ticks, commonDen)}.`,
+                  `Erweitere ${frac(0, target.n, target.d)} auf den Nenner ${n(commonDen).de}: ${frac(0, ticks, commonDen)}.`,
+                  `Amplifica ${frac(0, target.n, target.d)} al denominador ${n(commonDen).es}: ${frac(0, ticks, commonDen)}.`,
+                ),
+              },
+              {
+                text: L(
+                  `Count ${n(ticks).en} tick${ticks === 1 ? '' : 's'} from 0.`,
+                  `Zähle ${n(ticks).de} Schritte von 0 nach rechts.`,
+                  `Cuenta ${n(ticks).es} marcas desde 0.`,
+                ),
+              },
+            ],
+            meta: { kind: 'ka-line', fracs, target, commonDen },
+          }
+          seen.add(questionSignature(q))
+          result.push(q)
+        }
+        continue
+      }
+    }
     for (let i = 0; i < item.count; i++) {
       let picked = generateById(item.skillId, item.difficulty, item.knobs)
       for (let tries = 0; tries < 12; tries++) {

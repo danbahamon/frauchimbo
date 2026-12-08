@@ -37,39 +37,35 @@ function VersionPages({
   pageBreakBefore: boolean
 }) {
   const qs: Question[] = test.questions
-  const q0 = qs[0] // Aufgabe 1
-  const q1 = qs[1] // Aufgabe 2a
-  const q2 = qs[2] // Aufgabe 2b
-  const q3 = qs[3] // Aufgabe 2c
-  const q4 = qs[4] // Aufgabe 2d
-  const q5 = qs[5] // Aufgabe 3a
-  const q6 = qs[6] // Aufgabe 3b
-  const q7 = qs[7] // Aufgabe 3c
-  const q8 = qs[8] // Aufgabe 3d
-  const q9 = qs[9] // Aufgabe 4a
-  const q10 = qs[10] // Aufgabe 4b
-  const q11 = qs[11] // Aufgabe 4c
-  const q12 = qs[12] // Aufgabe 5a
-  const q13 = qs[13] // Aufgabe 5b
-  const q14 = qs[14] // Aufgabe 6a
-  const q15 = qs[15] // Aufgabe 7
+  const byKind = <K extends NonNullable<Question['meta']>['kind']>(kind: K) =>
+    qs.filter((q): q is Question & { meta: Extract<NonNullable<Question['meta']>, { kind: K }> } => q.meta?.kind === kind)
 
-  const m0 = q0?.meta?.kind === 'ka-int-expr' ? q0.meta : null
-  const m1 = q1?.meta?.kind === 'ka-expand' ? q1.meta : null
-  const m2 = q2?.meta?.kind === 'ka-expand' ? q2.meta : null
-  const m3 = q3?.meta?.kind === 'ka-reduce' ? q3.meta : null
-  const m4 = q4?.meta?.kind === 'ka-reduce' ? q4.meta : null
-  const m5 = q5?.meta?.kind === 'ka-compare' ? q5.meta : null
-  const m6 = q6?.meta?.kind === 'ka-compare' ? q6.meta : null
-  const m7 = q7?.meta?.kind === 'ka-order' ? q7.meta : null
-  const m8 = q8?.meta?.kind === 'ka-line' ? q8.meta : null
-  const m9 = q9?.meta?.kind === 'ka-measure' ? q9.meta : null
-  const m10 = q10?.meta?.kind === 'ka-measure' ? q10.meta : null
-  const m11 = q11?.meta?.kind === 'ka-measure' ? q11.meta : null
-  const m12 = q12?.meta?.kind === 'ka-frac-op' ? q12.meta : null
-  const m13 = q13?.meta?.kind === 'ka-frac-op' ? q13.meta : null
-  const m14 = q14?.meta?.kind === 'ka-frac-op' ? q14.meta : null
-  const m15 = q15?.meta?.kind === 'ka-odds' ? q15.meta : null
+  const q0 = byKind('ka-int-expr')[0]
+  const expands = byKind('ka-expand')
+  const reduces = byKind('ka-reduce')
+  const compares = byKind('ka-compare')
+  const orders = byKind('ka-order')
+  const lines = byKind('ka-line')
+  const measures = byKind('ka-measure')
+  const fracOps = byKind('ka-frac-op')
+  const odds = byKind('ka-odds')
+
+  const m0 = q0?.meta ?? null
+  const m1 = expands[0]?.meta ?? null
+  const m2 = expands[1]?.meta ?? null
+  const m3 = reduces[0]?.meta ?? null
+  const m4 = reduces[1]?.meta ?? null
+  const m5 = compares[0]?.meta ?? null
+  const m6 = compares[1]?.meta ?? null
+  const m7 = orders[0]?.meta ?? null
+  const m8 = lines[0]?.meta ?? null
+  const m9 = measures[0]?.meta ?? null
+  const m10 = measures[1]?.meta ?? null
+  const m11 = measures[2]?.meta ?? null
+  const m12 = fracOps[0]?.meta ?? null
+  const m13 = fracOps[1]?.meta ?? null
+  const m14 = fracOps[2]?.meta ?? null
+  const m15 = odds[0]?.meta ?? null
 
   const today = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
@@ -309,55 +305,60 @@ function VersionPages({
 }
 
 function AnswerKeyPage({ versions }: { versions: TestRecord[] }) {
-  const labels = [
-    'Aufgabe 1',
-    'Aufgabe 2a',
-    'Aufgabe 2b',
-    'Aufgabe 2c',
-    'Aufgabe 2d',
-    'Aufgabe 3a',
-    'Aufgabe 3b',
-    'Aufgabe 3c',
-    'Aufgabe 3d',
-    'Aufgabe 4a',
-    'Aufgabe 4b',
-    'Aufgabe 4c',
-    'Aufgabe 5a',
-    'Aufgabe 5b',
-    'Aufgabe 6a',
-    'Aufgabe 7',
-  ]
+  const rowLabels = (qs: Question[]) => {
+    const labels: string[] = []
+    let exp = 0, red = 0, cmp = 0, line = 0, meas = 0, op = 0
+    for (const q of qs) {
+      const k = q.meta?.kind
+      if (k === 'ka-int-expr') labels.push('Aufgabe 1 (2 P.)')
+      else if (k === 'ka-expand') labels.push(`Aufgabe 2${['a', 'b'][exp++] ?? ''} (1 P.)`)
+      else if (k === 'ka-reduce') labels.push(`Aufgabe 2${['c', 'd'][red++] ?? ''} (1 P.)`)
+      else if (k === 'ka-compare') labels.push(`Aufgabe 3${['a', 'b'][cmp++] ?? ''} (1 P.)`)
+      else if (k === 'ka-order') labels.push('Aufgabe 3c (2 P.)')
+      else if (k === 'ka-line') {
+        line += 1
+        labels.push(`Aufgabe 3d (${line}/3 · 1 P.)`)
+      } else if (k === 'ka-measure') labels.push(`Aufgabe 4${['a', 'b', 'c'][meas++] ?? ''} (1 P.)`)
+      else if (k === 'ka-frac-op') {
+        op += 1
+        labels.push(op <= 2 ? `Aufgabe 5${op === 1 ? 'a' : 'b'} (1 P.)` : 'Aufgabe 6a (1 P.)')
+      } else if (k === 'ka-odds') labels.push('Aufgabe 7 (3 P.)')
+      else labels.push(`Nr. ${labels.length + 1}`)
+    }
+    return labels
+  }
   return (
     <section className="ka-page ka-break ka-key-page">
       <div className="ka-sec-head">
         <b>Lösungsblatt — Klassenarbeit Nr. 2 (Mathematik 6. Klasse)</b>
         <b>22 Punkte</b>
       </div>
-      {versions.map((test, vIdx) => (
-        <div key={test.id} className="ka-key-block">
-          {versions.length > 1 ? <p className="ka-p"><b>Version {String.fromCharCode(65 + vIdx)}</b></p> : null}
-          <table className="ka-key-tbl">
-            <tbody>
-              {test.questions.map((q, qIdx) => {
-                let ans = answerText(q, q.answer, 'de', '')
-                if (q.meta?.kind === 'ka-measure') ans = `${ans} ${q.meta.targetUnit}`
-                if (q.meta?.kind === 'ka-line') {
-                  const lineMeta = q.meta
-                  ans = lineMeta.fracs
-                    .map((f) => `${f.n}/${f.d} (= ${Math.round((f.n / f.d) * lineMeta.commonDen)}/${lineMeta.commonDen})`)
-                    .join(' ; ')
-                }
-                return (
-                  <tr key={q.id}>
-                    <td><b>{labels[qIdx] ?? `Nr. ${qIdx + 1}`}</b></td>
-                    <td>{ans}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      ))}
+      {versions.map((test, vIdx) => {
+        const labels = rowLabels(test.questions)
+        return (
+          <div key={test.id} className="ka-key-block">
+            {versions.length > 1 ? <p className="ka-p"><b>Version {String.fromCharCode(65 + vIdx)}</b></p> : null}
+            <table className="ka-key-tbl">
+              <tbody>
+                {test.questions.map((q, qIdx) => {
+                  let ans = answerText(q, q.answer, 'de', '')
+                  if (q.meta?.kind === 'ka-measure') ans = `${ans} ${q.meta.targetUnit}`
+                  if (q.meta?.kind === 'ka-line') {
+                    const lm = q.meta
+                    ans = `${lm.target.n}/${lm.target.d} (= ${Math.round((lm.target.n / lm.target.d) * lm.commonDen)}/${lm.commonDen})`
+                  }
+                  return (
+                    <tr key={q.id}>
+                      <td><b>{labels[qIdx] ?? `Nr. ${qIdx + 1}`}</b></td>
+                      <td>{ans}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )
+      })}
     </section>
   )
 }

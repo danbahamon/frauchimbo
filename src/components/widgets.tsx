@@ -268,20 +268,34 @@ function LineWidget({ response, locale, onChange, initial }: { response: Extract
   const stepCount = response.step > 0 ? Math.round(span / response.step) : 0
   const commit = (raw: number) => {
     const steps = Math.round((raw - response.min) / response.step)
-    const snapped = Math.min(response.max, Math.max(response.min, response.min + steps * response.step))
+    const clamped = Math.min(stepCount, Math.max(0, steps))
+    const snapped = response.min + clamped * response.step
     const clean = Number(snapped.toFixed(4))
     setValue(clean)
     onChange({ kind: 'number', value: clean })
   }
   const setFrom = (clientX: number, svg: SVGSVGElement) => {
-    const rect = svg.getBoundingClientRect()
-    const svgX = ((clientX - rect.left) / rect.width) * 320
+    const ctm = svg.getScreenCTM()
+    let svgX: number
+    if (ctm) {
+      const pt = svg.createSVGPoint()
+      pt.x = clientX
+      pt.y = 0
+      svgX = pt.matrixTransform(ctm.inverse()).x
+    } else {
+      const rect = svg.getBoundingClientRect()
+      svgX = ((clientX - rect.left) / rect.width) * 320
+    }
     const ratio = Math.min(1, Math.max(0, (svgX - 20) / 280))
     commit(response.min + ratio * span)
   }
+  const nudge = (delta: number) => {
+    const base = value == null ? response.min : value
+    commit(base + delta * response.step)
+  }
   useKeys((key) => {
-    if (key === 'ArrowLeft') commit((value ?? response.min) - response.step)
-    else if (key === 'ArrowRight') commit((value ?? response.min) + response.step)
+    if (key === 'ArrowLeft') nudge(-1)
+    else if (key === 'ArrowRight') nudge(1)
   }, true)
   const formatVal = (v: number) => {
     if (response.fraction && response.step > 0) {
@@ -291,28 +305,62 @@ function LineWidget({ response, locale, onChange, initial }: { response: Extract
       if (num === den) return '1'
       return `${num}/${den}`
     }
-    return Number.isInteger(v) ? formatNumber(locale, v) : formatNumber(locale, v)
+    return formatNumber(locale, v)
   }
   const x = value == null ? 20 : 20 + ((value - response.min) / span) * 280
   const ticks = stepCount > 0 && stepCount <= 24 ? Array.from({ length: stepCount + 1 }, (_, i) => i) : [0, 1]
   return (
-    <svg viewBox="0 0 320 82" width="100%" style={{ touchAction: 'none', cursor: 'pointer' }}
-      onPointerDown={(event) => setFrom(event.clientX, event.currentTarget)}
-      onPointerMove={(event) => { if (event.buttons) setFrom(event.clientX, event.currentTarget) }}>
-      <line x1="20" y1="40" x2="300" y2="40" stroke="currentColor" strokeWidth="3" />
-      {ticks.map((i) => {
-        const txPos = stepCount > 0 && stepCount <= 24 ? 20 + (i / stepCount) * 280 : i === 0 ? 20 : 300
-        const major = i === 0 || i === ticks.length - 1
-        return <line key={i} x1={txPos} y1={major ? 30 : 34} x2={txPos} y2={major ? 50 : 46} stroke="currentColor" strokeWidth={major ? 2.5 : 1.5} opacity={major ? 1 : 0.55} />
-      })}
-      <text x="20" y="18" textAnchor="start" fontSize="11" fill="currentColor">{Number.isInteger(response.min) ? formatNumber(locale, response.min) : formatNumber(locale, response.min)}</text>
-      <text x="300" y="18" textAnchor="end" fontSize="11" fill="currentColor">{Number.isInteger(response.max) ? formatNumber(locale, response.max) : formatNumber(locale, response.max)}</text>
-      {/* The marker glides to each new place. Before the first tap it is a dashed ring at the start, so the line clearly needs a tap. */}
-      <g className="nl-track" style={{ transform: `translateX(${x - 20}px)` }}>
-        <circle cx="20" cy="40" r="11" className={value == null ? 'nl-marker unset' : 'nl-marker'} />
-      </g>
-      <text x="160" y="74" textAnchor="middle" fontSize="14" fill="currentColor">{value == null ? t(locale, 'widget.tapLine') : formatVal(value)}</text>
-    </svg>
+    <div>
+      <svg
+        viewBox="0 0 320 82"
+        width="100%"
+        style={{ touchAction: 'none', cursor: 'pointer', display: 'block' }}
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId)
+          setFrom(event.clientX, event.currentTarget)
+        }}
+        onPointerMove={(event) => {
+          if (event.buttons || event.pointerType === 'touch') setFrom(event.clientX, event.currentTarget)
+        }}
+      >
+        <line x1="20" y1="40" x2="300" y2="40" stroke="currentColor" strokeWidth="3" />
+        {ticks.map((i) => {
+          const txPos = stepCount > 0 && stepCount <= 24 ? 20 + (i / stepCount) * 280 : i === 0 ? 20 : 300
+          const major = i === 0 || i === ticks.length - 1
+          const half = stepCount > 0 && stepCount % 2 === 0 && i === stepCount / 2
+          return (
+            <line
+              key={i}
+              x1={txPos}
+              y1={major ? 28 : half ? 31 : 34}
+              x2={txPos}
+              y2={major ? 52 : half ? 49 : 46}
+              stroke="currentColor"
+              strokeWidth={major ? 2.5 : half ? 2 : 1.5}
+              opacity={major ? 1 : half ? 0.8 : 0.55}
+            />
+          )
+        })}
+        <text x="20" y="18" textAnchor="start" fontSize="11" fill="currentColor">{formatNumber(locale, response.min)}</text>
+        <text x="300" y="18" textAnchor="end" fontSize="11" fill="currentColor">{formatNumber(locale, response.max)}</text>
+        {/* The marker glides to each new place. Before the first tap it is a dashed ring at the start, so the line clearly needs a tap. */}
+        <g className="nl-track" style={{ transform: `translateX(${x - 20}px)` }}>
+          <circle cx="20" cy="40" r="10" className={value == null ? 'nl-marker unset' : 'nl-marker'} />
+        </g>
+        <text x="160" y="74" textAnchor="middle" fontSize="14" fontWeight="600" fill="currentColor">
+          {value == null ? t(locale, 'widget.tapLine') : formatVal(value)}
+        </text>
+      </svg>
+      {stepCount > 0 && stepCount <= 24 ? (
+        <div className="row" style={{ justifyContent: 'center', marginTop: 6, gap: 10 }}>
+          <button type="button" className="tool-btn" aria-label="Step left" onClick={() => nudge(-1)}>←</button>
+          <span className="fine" style={{ minWidth: 56, textAlign: 'center', fontWeight: 600 }}>
+            {value == null ? '—' : formatVal(value)}
+          </span>
+          <button type="button" className="tool-btn" aria-label="Step right" onClick={() => nudge(1)}>→</button>
+        </div>
+      ) : null}
+    </div>
   )
 }
 

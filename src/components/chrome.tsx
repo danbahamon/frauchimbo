@@ -72,6 +72,11 @@ export function PrintSheet() {
     )
   }
   const title = tx(locale, test.blueprint.title) || t(locale, printJob.kind === 'teacher' ? 'print.teacher' : 'print.blank')
+  const expanded = test.blueprint.items.flatMap((item) => Array.from({ length: item.count }, () => item))
+  const hasWeights = test.blueprint.items.some((item) => (item.points ?? 1) !== 1)
+  const qPoints = test.questions.map((_, index) => expanded[index]?.points ?? 1)
+  const totalPoints = qPoints.reduce((sum, pts) => sum + pts, 0)
+  const earnedPoints = test.correct.reduce((sum, ok, index) => sum + (ok ? qPoints[index] ?? 1 : 0), 0)
   const scored = test.correct.filter(Boolean).length
   const groups = new Map<string, { correct: number; total: number }>()
   test.questions.forEach((question, index) => {
@@ -91,7 +96,7 @@ export function PrintSheet() {
         {printJob.kind === 'teacher' ? (
           <>
             <div className="print-tiles">
-              <span><b>{scored}/{test.questions.length}</b> {t(locale, 'sum.score')}</span>
+              <span><b>{hasWeights ? `${earnedPoints}/${totalPoints}` : `${scored}/${test.questions.length}`}</b> {t(locale, 'sum.score')}</span>
               <span><b>{clock(test.times.reduce((sum, item) => sum + item, 0))}</b> {t(locale, 'sum.time')}</span>
               <span><b>{test.questions.length - scored}</b> {t(locale, 'sum.wrong')}</span>
             </div>

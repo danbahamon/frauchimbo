@@ -251,6 +251,7 @@ export interface BlueprintItem {
   count: number
   difficulty: number
   knobs: KnobValues
+  points?: number
 }
 
 export interface Blueprint {

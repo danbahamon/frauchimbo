@@ -586,6 +586,7 @@ function Runner() {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || event.altKey || event.ctrlKey || event.metaKey) return
       const current = hold.current
       if (!current) return
+      if (current.questions[current.index]?.response.type === 'numberline') return
       const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
       if (!step) return
       const index = current.index + step
@@ -865,10 +866,14 @@ function Summary() {
   const test = route.name === 'summary' ? data.tests.find((item) => item.id === route.id) : undefined
   const [open, setOpen] = useState<number | null>(null)
   if (!test) return null
-  const scored = test.correct.filter(Boolean).length
-  const pct = test.questions.length ? Math.round((scored / test.questions.length) * 100) : 0
-  const totalTime = test.times.reduce((sum, item) => sum + item, 0)
   const expanded = test.blueprint.items.flatMap((item) => Array.from({ length: item.count }, () => item))
+  const hasWeights = test.blueprint.items.some((item) => (item.points ?? 1) !== 1)
+  const qPoints = test.questions.map((_, index) => expanded[index]?.points ?? 1)
+  const totalPoints = qPoints.reduce((sum, pts) => sum + pts, 0)
+  const earnedPoints = test.correct.reduce((sum, ok, index) => sum + (ok ? qPoints[index] ?? 1 : 0), 0)
+  const scored = test.correct.filter(Boolean).length
+  const pct = totalPoints ? Math.round((earnedPoints / totalPoints) * 100) : 0
+  const totalTime = test.times.reduce((sum, item) => sum + item, 0)
   const groups = new Map<string, { skillId: string; knobs: KnobValues; correct: number; total: number; time: number; difficulty: number }>()
   let slowest = { skillId: '', time: -1 }
   test.questions.forEach((question, index) => {
@@ -906,7 +911,12 @@ function Summary() {
       <h1>{tx(locale, test.blueprint.title) || t(locale, 'sum.score')}</h1>
       <div className="summary-hero">
         <div className="ring" style={{ ['--p' as string]: `${pct}%` }} role="img" aria-label={`${t(locale, 'sum.score')} ${pct}%`}>
-          <span><b className="score-num">{pct}%</b><small className="fine">{scored}/{test.questions.length}</small></span>
+          <span>
+            <b className="score-num">{pct}%</b>
+            <small className="fine">
+              {hasWeights ? `${earnedPoints}/${totalPoints} ${locale === 'de' ? 'Pkt.' : locale === 'es' ? 'pts' : 'pts'}` : `${scored}/${test.questions.length}`}
+            </small>
+          </span>
         </div>
         <div className="sum-grid">
           <article className="card sum-tile"><small>{t(locale, 'sum.time')}</small><b>{clock(totalTime)}</b></article>
