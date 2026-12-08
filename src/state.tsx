@@ -6,6 +6,11 @@ import { decodeShare } from './lib/i18n'
 import { emptyState, loadState, saveState, type Persisted } from './lib/storage'
 import { uid } from './lib/math'
 
+export function isTeacherMode() {
+  if (typeof location === 'undefined') return false
+  return /\/edit(\/|$)/.test(location.pathname) || new URLSearchParams(location.search).has('edit')
+}
+
 interface PrintJob {
   id: string
   kind: 'blank' | 'teacher' | 'stats'
@@ -17,6 +22,7 @@ interface PrintJob {
 interface Store {
   data: Persisted
   locale: Locale
+  teacher: boolean
   notice: string | null
   printJob: PrintJob | null
   share: Blueprint | null
@@ -25,6 +31,8 @@ interface Store {
   patchProfile: (patch: Partial<Profile>) => void
   logAttempt: (attempt: Omit<Attempt, 'id' | 'at'>) => void
   togglePin: (pin: Pin) => void
+  addPins: (pins: Pin[]) => void
+  removePin: (pin: Pin) => void
   setActive: (active: ActiveTest | null) => void
   patchActive: (patch: Partial<ActiveTest>) => void
   saveTest: (test: TestRecord) => void
@@ -79,9 +87,11 @@ export function Provider({ children }: { children: ReactNode }) {
 
   const api = useMemo<Store>(() => {
     const locale = data.profile?.locale ?? 'en'
+    const teacher = isTeacherMode()
     return {
       data,
       locale,
+      teacher,
       notice,
       printJob,
       share,
@@ -102,6 +112,25 @@ export function Provider({ children }: { children: ReactNode }) {
           const has = pins.some((item) => unitKey(item.skillId, item.knobs, getSkill(item.skillId)) === key)
           const next = skill ? { skillId: pin.skillId, knobs: identityKnobs(skill, pin.knobs) } : pin
           return { ...current, pins: has ? pins.filter((item) => unitKey(item.skillId, item.knobs, getSkill(item.skillId)) !== key) : [...pins, next] }
+        }),
+      addPins: (incoming) =>
+        setData((current) => {
+          const pins = (current.pins ?? []).slice()
+          const keys = new Set(pins.map((item) => unitKey(item.skillId, item.knobs, getSkill(item.skillId))))
+          for (const pin of incoming) {
+            const skill = getSkill(pin.skillId)
+            const key = unitKey(pin.skillId, pin.knobs, skill)
+            if (keys.has(key)) continue
+            keys.add(key)
+            pins.push(skill ? { skillId: pin.skillId, knobs: identityKnobs(skill, pin.knobs) } : pin)
+          }
+          return { ...current, pins }
+        }),
+      removePin: (pin) =>
+        setData((current) => {
+          const pins = current.pins ?? []
+          const key = unitKey(pin.skillId, pin.knobs, getSkill(pin.skillId))
+          return { ...current, pins: pins.filter((item) => unitKey(item.skillId, item.knobs, getSkill(item.skillId)) !== key) }
         }),
       setActive: (active) => setData((current) => ({ ...current, active })),
       patchActive: (patch) =>

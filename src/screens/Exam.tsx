@@ -12,7 +12,7 @@ import { DOMAIN_ORDER } from '../lib/types'
 import { monthName, t, tCount, tx } from '../lib/i18n'
 import { monthIndex, uid } from '../lib/math'
 import { skillMatches } from '../lib/search'
-import { identityPath, knobsForPath, matchesPath, nextLayer, squareIds, unitKey, unitTitle, unitVariant } from '../lib/units'
+import { identityKnobs, identityPath, knobsForPath, matchesPath, nextLayer, squareIds, unitKey, unitTitle, unitVariant } from '../lib/units'
 import { useStore } from '../state'
 import { Variables } from '../components/Variables'
 import { AnswerWidget } from '../components/widgets'
@@ -566,7 +566,7 @@ function Builder() {
 
 function Runner() {
   const store = useStore()
-  const { locale, data, setActive, setRoute, saveTest, logAttempt, openShare, requestPrint } = store
+  const { locale, data, teacher, setActive, setRoute, saveTest, logAttempt, addPins, openShare, requestPrint } = store
   const active = data.active
   const hold = useRef(active)
   hold.current = active
@@ -646,15 +646,18 @@ function Runner() {
       investigate: null,
     }
     // Questions were generated in blueprint order, so each position maps back to the problem type that made it.
-    const variants = stamped.blueprint.items.flatMap((item) => {
-      const skill = getSkill(item.skillId)
-      const variant = skill ? unitVariant(skill, item.knobs) : undefined
-      return Array.from({ length: item.count }, () => variant)
-    })
+    const expandedItems = stamped.blueprint.items.flatMap((item) => Array.from({ length: item.count }, () => item))
+    const missedPins: { skillId: string; knobs: KnobValues }[] = []
     correct.forEach((ok, index) => {
       const question = stamped.questions[index]
+      const source = expandedItems[index]
+      const skill = getSkill(source?.skillId ?? question.skillId)
+      const variant = skill && source ? unitVariant(skill, source.knobs) : undefined
       const given = stamped.responses[index] ?? null
       const grade = given ? gradeAnswer(question.answer, given) : 'blank'
+      if (!ok && source && skill) {
+        missedPins.push({ skillId: source.skillId, knobs: identityKnobs(skill, source.knobs) })
+      }
       logAttempt({
         skillId: question.skillId,
         correct: ok,
@@ -662,13 +665,14 @@ function Runner() {
         difficulty: question.difficulty,
         mode: 'test',
         testId: record.id,
-        variant: variants[index],
+        variant,
         result: grade,
         ...attemptDetail(question, given, grade, locale),
       })
     })
+    if (missedPins.length) addPins(missedPins)
     saveTest(record)
-    setRoute({ name: 'choose', id: record.id })
+    setRoute(teacher ? { name: 'choose', id: record.id } : { name: 'summary', id: record.id })
   }
   const question = active.questions[active.index]
   const answered = active.responses.filter((item) => item != null).length
@@ -702,10 +706,12 @@ function Runner() {
           <button type="button" data-on={mode === 'focus'} onClick={() => setMode('focus')}>{t(locale, 'test.focus')}</button>
           <button type="button" data-on={mode === 'map'} onClick={() => setMode('map')}>{t(locale, 'test.map')}</button>
         </div>
-        <div className="tool-row">
-          <button type="button" className="tool-btn" onClick={printNow}><Icon name="print" />{t(locale, 'test.print')}</button>
-          <button type="button" className="tool-btn" onClick={() => openShare(active.blueprint)}><Icon name="share" />{t(locale, 'test.share')}</button>
-        </div>
+        {teacher ? (
+          <div className="tool-row">
+            <button type="button" className="tool-btn" onClick={printNow}><Icon name="print" />{t(locale, 'test.print')}</button>
+            <button type="button" className="tool-btn" onClick={() => openShare(active.blueprint)}><Icon name="share" />{t(locale, 'test.share')}</button>
+          </div>
+        ) : null}
       </div>
       {mode === 'map' ? (
         <div className="overview" style={{ marginTop: 12 }}>
@@ -861,10 +867,10 @@ function Investigate() {
 }
 
 function Summary() {
-  const { locale, data, setRoute, setActive, requestPrint, togglePin } = useStore()
+  const { locale, data, setRoute, setActive, requestPrint } = useStore()
   const route = data.route
   const test = route.name === 'summary' ? data.tests.find((item) => item.id === route.id) : undefined
-  const [open, setOpen] = useState<number | null>(null)
+  const [selected, setSelected] = useState<number | null>(null)
   if (!test) return null
   const expanded = test.blueprint.items.flatMap((item) => Array.from({ length: item.count }, () => item))
   const hasWeights = test.blueprint.items.some((item) => (item.points ?? 1) !== 1)
@@ -874,24 +880,7 @@ function Summary() {
   const scored = test.correct.filter(Boolean).length
   const pct = totalPoints ? Math.round((earnedPoints / totalPoints) * 100) : 0
   const totalTime = test.times.reduce((sum, item) => sum + item, 0)
-  const groups = new Map<string, { skillId: string; knobs: KnobValues; correct: number; total: number; time: number; difficulty: number }>()
-  let slowest = { skillId: '', time: -1 }
-  test.questions.forEach((question, index) => {
-    const spent = test.times[index] ?? 0
-    const source = expanded[index]
-    const skillId = source?.skillId ?? question.skillId
-    const knobs = source?.knobs ?? {}
-    const skill = getSkill(skillId)
-    const key = skill ? unitKey(skillId, knobs, skill) : skillId
-    const row = groups.get(key) ?? { skillId, knobs, correct: 0, total: 0, time: 0, difficulty: question.difficulty }
-    row.total += 1
-    row.time += spent
-    if (test.correct[index]) row.correct += 1
-    row.difficulty = Math.max(row.difficulty, question.difficulty)
-    groups.set(key, row)
-    if (spent > slowest.time) slowest = { skillId, time: spent }
-  })
-  const slowSkill = slowest.skillId ? getSkill(slowest.skillId) : undefined
+  const maxTime = Math.max(1000, ...test.times.map((ms) => ms || 0))
   const again = () => {
     const questions = generateTest(test.blueprint.items).slice(0, CAP)
     setActive({
@@ -905,6 +894,14 @@ function Summary() {
     })
     setRoute({ name: 'run' })
   }
+  const chartHint =
+    locale === 'de'
+      ? 'Tippe auf einen Balken, um Lösung und Erklärung zu sehen.'
+      : locale === 'es'
+        ? 'Toca una barra para ver la solución y la explicación.'
+        : 'Tap any bar to view the answer and explanation.'
+  const activeQ = selected != null ? test.questions[selected] : null
+  const activeSkill = activeQ ? getSkill(activeQ.skillId) : undefined
   return (
     <div>
       <p className="kicker">{t(locale, 'sum.dash')}</p>
@@ -914,7 +911,7 @@ function Summary() {
           <span>
             <b className="score-num">{pct}%</b>
             <small className="fine">
-              {hasWeights ? `${earnedPoints}/${totalPoints} ${locale === 'de' ? 'Pkt.' : locale === 'es' ? 'pts' : 'pts'}` : `${scored}/${test.questions.length}`}
+              {hasWeights ? `${earnedPoints}/${totalPoints} ${locale === 'de' ? 'Pkt.' : 'pts'}` : `${scored}/${test.questions.length}`}
             </small>
           </span>
         </div>
@@ -924,75 +921,73 @@ function Summary() {
           <article className="card sum-tile"><small>{t(locale, 'sum.wrong')}</small><b>{test.questions.length - scored}</b></article>
         </div>
       </div>
-      {test.investigate ? <p>{t(locale, 'sum.eye', { s: test.investigate.spotted, t: test.investigate.total })}</p> : null}
-      {scored === test.questions.length ? <p><b>{t(locale, 'sum.perfect')}</b></p> : null}
-      {slowSkill && slowest.time >= 0 ? <p className="fine">{t(locale, 'sum.slow')}: {tx(locale, slowSkill.title)} · {clock(slowest.time)}</p> : null}
-      <h2 style={{ marginTop: 16 }}>{t(locale, 'sum.subjects')}</h2>
-      <div className="list">
-        {[...groups.entries()].map(([key, row]) => {
-          const skill = getSkill(row.skillId)
-          const ratio = row.correct / row.total
-          const strong = ratio >= 0.8
-          const title = skill ? unitTitle(skill, row.knobs) : null
-          const pinned = skill ? (data.pins ?? []).some((pin) => unitKey(pin.skillId, pin.knobs, skill) === key) : false
-          return (
-            <article key={key} className="card pad">
-              <b>{title ? tx(locale, title) : skill ? tx(locale, skill.title) : row.skillId}</b>
-              <div className="bar"><i style={{ width: `${ratio * 100}%` }} /></div>
-              <p className="fine">{row.correct}/{row.total} · {clock(row.time / row.total)} · {t(locale, strong ? 'sum.harder' : 'sum.growth')}</p>
-              {skill ? (
-                <div className="row">
-                  <button type="button" className="text-btn" onClick={() => setRoute({ name: 'play', skillId: row.skillId, auto: true, difficulty: strong ? Math.min(5, row.difficulty + 1) : Math.max(1, row.difficulty - 1), knobs: row.knobs })}>
-                    {t(locale, strong ? 'sum.harder' : 'sum.practice')}
-                  </button>
-                  <button type="button" className="text-btn" onClick={() => togglePin({ skillId: row.skillId, knobs: row.knobs })}>
-                    <Icon name="pin" /> {t(locale, pinned ? 'work.unpin' : 'work.pin')}
-                  </button>
-                </div>
-              ) : null}
-            </article>
-          )
-        })}
-      </div>
-      <h2 style={{ marginTop: 18 }}>{t(locale, 'sum.questions')}</h2>
-      <div className="stack">
-        {test.questions.map((question, index) => {
-          const skill = getSkill(question.skillId)
-          return (
-            <div key={question.id}>
-              <button type="button" className="sum-row" onClick={() => setOpen(open === index ? null : index)}>
-                <span>{index + 1}</span>
-                <span>{skill ? tx(locale, skill.title) : question.skillId}</span>
-                <small>{clock(test.times[index] ?? 0)}</small>
-                <b>{test.correct[index] ? '✓' : '×'}</b>
+
+      <section className="time-chart-card">
+        <p className="fine">{chartHint}</p>
+        <div className="time-chart" role="list">
+          {test.questions.map((question, index) => {
+            const spent = test.times[index] ?? 0
+            const ok = Boolean(test.correct[index])
+            const heightPct = Math.max(12, Math.round((spent / maxTime) * 100))
+            return (
+              <button
+                key={question.id}
+                type="button"
+                className="time-bar-btn"
+                data-ok={ok}
+                aria-label={`#${index + 1} · ${clock(spent)} · ${ok ? 'OK' : 'X'}`}
+                onClick={() => setSelected(index)}
+              >
+                <span className="time-bar-val">{clock(spent)}</span>
+                <span className="time-bar-track">
+                  <i className="time-bar-fill" style={{ height: `${heightPct}%` }} />
+                </span>
+                <span className="time-bar-num">{index + 1}</span>
               </button>
-              {open === index ? (
-                <article className="q-card pad">
-                  <p><MathText text={tx(locale, question.prompt)} /></p>
-                  <div className="fine">{t(locale, 'sum.your')}</div>
-                  <AnswerFace question={question} answer={test.responses[index]} locale={locale} blank={t(locale, 'inv.blank')} />
-                  <div className="fine">{t(locale, 'sum.correct')}</div>
-                  <AnswerFace question={question} answer={question.answer} locale={locale} blank="" />
-                  <ol className="steps">
-                    {question.steps.map((step, stepIndex) => <li key={stepIndex}><MathText text={tx(locale, step.text)} /></li>)}
-                  </ol>
-                </article>
-              ) : null}
-            </div>
-          )
-        })}
-      </div>
-      <div className="row" style={{ marginTop: 16 }}>
+            )
+          })}
+        </div>
+      </section>
+
+      <div className="row" style={{ marginTop: 18 }}>
         <button type="button" className="primary" onClick={() => requestPrint('teacher', test)}>{t(locale, 'sum.print')}</button>
         <button type="button" className="ghost" onClick={again}>{t(locale, 'sum.again')}</button>
         <button type="button" className="text-btn" onClick={() => setRoute({ name: 'home' })}>{t(locale, 'sum.home')}</button>
       </div>
+
+      {activeQ != null && selected != null ? (
+        <div className="modal-back" onClick={() => setSelected(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <p className="kicker" style={{ margin: 0 }}>
+                #{selected + 1} · {activeSkill ? tx(locale, activeSkill.title) : activeQ.skillId} · {clock(test.times[selected] ?? 0)}
+              </p>
+              <span className={test.correct[selected] ? 'badge-ok' : 'badge-no'}>
+                {test.correct[selected] ? '✓' : '×'}
+              </span>
+            </div>
+            <div style={{ marginTop: 10 }}>
+              <QuestionStem question={activeQ} locale={locale} />
+            </div>
+            <div className="fine" style={{ marginTop: 10 }}>{t(locale, 'sum.your')}</div>
+            <AnswerFace question={activeQ} answer={test.responses[selected]} locale={locale} blank={t(locale, 'inv.blank')} />
+            <div className="fine" style={{ marginTop: 8 }}>{t(locale, 'sum.correct')}</div>
+            <AnswerFace question={activeQ} answer={activeQ.answer} locale={locale} blank="" />
+            <ol className="steps" style={{ marginTop: 10 }}>
+              {activeQ.steps.map((step, stepIndex) => <li key={stepIndex}><MathText text={tx(locale, step.text)} /></li>)}
+            </ol>
+            <div className="row" style={{ marginTop: 14 }}>
+              <button type="button" className="primary" onClick={() => setSelected(null)}>{t(locale, 'tray.done')}</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }
 
 function Shared() {
-  const { locale, data, setRoute, setActive, requestMultiPrint, flash } = useStore()
+  const { locale, data, teacher, setRoute, setActive, requestMultiPrint, flash } = useStore()
   const [versions, setVersions] = useState(1)
   const [withKey, setWithKey] = useState(true)
   const route = data.route
@@ -1007,6 +1002,17 @@ function Shared() {
     } catch {
       flash(t(locale, 'shared.bad'))
     }
+  }
+  if (!teacher) {
+    return (
+      <div className="student-start">
+        <Mascot mood="joy" size={108} />
+        <h1>{tx(locale, blueprint.title) || t(locale, 'home.test')}</h1>
+        <button type="button" className="primary student-start-btn" onClick={start}>
+          {t(locale, 'shared.start')}
+        </button>
+      </div>
+    )
   }
   const printPdf = () => {
     try {

@@ -5,6 +5,7 @@ import { useStore } from '../state'
 import { Mascot } from '../components/Mascot'
 import { Icon } from '../components/Icon'
 import { Home } from './Home'
+import { StudentHome } from './StudentHome'
 import { Practice } from './Practice'
 import { Play } from './Play'
 import { Exam } from './Exam'
@@ -41,6 +42,105 @@ function tabOf(route: Route) {
   if (route.name === 'test' || route.name === 'run' || route.name === 'choose' || route.name === 'investigate' || route.name === 'summary' || route.name === 'shared') return 'test'
   if (route.name === 'stats') return 'stats'
   return 'home'
+}
+
+const FLAGS: Record<Locale, { flag: string; label: string }> = {
+  de: { flag: '🇩🇪', label: 'Deutsch' },
+  es: { flag: '🇪🇸', label: 'Español' },
+  en: { flag: '🇬🇧', label: 'English' },
+}
+
+export function StudentShell() {
+  const { locale, data, setRoute, patchProfile, notice } = useStore()
+  const [editName, setEditName] = useState(false)
+  const [nameDraft, setNameDraft] = useState(data.profile?.name ?? '')
+  const [pickLang, setPickLang] = useState(false)
+  const route = data.route
+
+  const saveName = (event: React.FormEvent) => {
+    event.preventDefault()
+    const trimmed = nameDraft.trim()
+    if (trimmed) patchProfile({ name: trimmed })
+    setEditName(false)
+  }
+
+  const screenKey = route.name === 'play' ? ('queue' in route ? 'play-queue' : `play-${route.skillId}`) : route.name
+  const showHome = route.name === 'home' || route.name === 'practice' || route.name === 'workout' || route.name === 'test' || route.name === 'stats' || route.name === 'settings'
+
+  return (
+    <main className="stage">
+      <div className="sheet student-sheet">
+        <header className="student-bar">
+          <div className="student-bar-left">
+            {route.name === 'play' ? (
+              <button type="button" className="icon-btn" aria-label={t(locale, 'on.back')} onClick={() => setRoute({ name: 'home' })}>
+                <Icon name="back" size={18} />
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="student-name-btn"
+              onClick={() => { setNameDraft(data.profile?.name ?? ''); setEditName(true) }}
+            >
+              <b>{data.profile?.name}</b>
+            </button>
+          </div>
+          <div className="student-bar-right">
+            <button
+              type="button"
+              className="student-flag-btn"
+              aria-label={t(locale, 'on.lang')}
+              onClick={() => setPickLang((open) => !open)}
+            >
+              <span>{FLAGS[locale].flag}</span>
+            </button>
+            {pickLang ? (
+              <div className="flag-popover">
+                {(['de', 'es', 'en'] as const).map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    data-on={locale === item}
+                    onClick={() => { patchProfile({ locale: item }); setPickLang(false) }}
+                  >
+                    <span>{FLAGS[item].flag}</span>
+                    <span>{FLAGS[item].label}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        </header>
+
+        {notice ? <p className="notice">{notice === 'link' ? t(locale, 'shared.bad') : notice}</p> : null}
+
+        <div className="rise" key={screenKey}>
+          {showHome ? <StudentHome /> : null}
+          {route.name === 'play' ? <Play /> : null}
+          {route.name === 'run' || route.name === 'choose' || route.name === 'investigate' || route.name === 'summary' || route.name === 'shared' ? <Exam /> : null}
+        </div>
+      </div>
+
+      {editName ? (
+        <div className="modal-back" onClick={() => setEditName(false)}>
+          <form className="modal" onSubmit={saveName} onClick={(e) => e.stopPropagation()}>
+            <h2>{t(locale, 'on.name')}</h2>
+            <input
+              className="field"
+              style={{ marginTop: 10 }}
+              value={nameDraft}
+              onChange={(e) => setNameDraft(e.target.value)}
+              autoFocus
+            />
+            <div className="row" style={{ marginTop: 14 }}>
+              <button type="button" className="ghost" onClick={() => setEditName(false)}>{t(locale, 'on.back')}</button>
+              <button type="submit" className="primary" disabled={!nameDraft.trim()}>{t(locale, 'tray.done')}</button>
+            </div>
+          </form>
+        </div>
+      ) : null}
+    </main>
+  )
 }
 
 export function Shell() {

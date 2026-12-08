@@ -264,26 +264,25 @@ function VersionPages({
           <b>/ 3 Punkte</b>
         </div>
         <p className="ka-p">
-          Auf dem Weihnachtsbazar der Schule verkaufen zwei sechste Klassen Lose. Auf ihren Schildern steht:
+          {m15?.introDe ?? 'Auf dem Weihnachtsbazar der Schule verkaufen zwei sechste Klassen Lose. Auf ihren Schildern steht:'}
         </p>
         {m15 ? (
           <>
             <div className="ka-signs">
               <div className="ka-sign">
-                <div>Supergewinn bei <b>{m15.classA}</b>:</div>
-                <div><b>{m15.winsA}</b> Gewinne</div>
-                <div>bei {m15.totalA} Losen!!!</div>
+                <div><b>{m15.signALine1 ?? `Supergewinn bei ${m15.classA}:`}</b></div>
+                <div><b>{m15.signALine2 ?? `${m15.winsA} Gewinne`}</b></div>
+                <div>{m15.signALine3 ?? `bei ${m15.totalA} Losen!!!`}</div>
               </div>
               <div className="ka-sign">
-                <div>Riesenchance bei <b>{m15.classB}</b>:</div>
-                <div><b>{m15.winsB}</b> Gewinne</div>
-                <div>bei {m15.totalB} Losen!!!</div>
+                <div><b>{m15.signBLine1 ?? `Riesenchance bei ${m15.classB}:`}</b></div>
+                <div><b>{m15.signBLine2 ?? `${m15.winsB} Gewinne`}</b></div>
+                <div>{m15.signBLine3 ?? `bei ${m15.totalB} Losen!!!`}</div>
               </div>
             </div>
             <p className="ka-p">
-              {m15.speaker} sagt ihrer Freundin: &ldquo;Du musst bei der Klasse {m15.favoredClass} kaufen, da hat man
-              die besten Gewinnchancen, weil die mehr Gewinne in der Lostrommel haben.&ldquo; Was meinst du dazu? Bei
-              welcher Klasse hat man die besten Gewinnchancen?
+              {m15.questionDe ??
+                `${m15.speaker} sagt ihrer Freundin: „Du musst bei der Klasse ${m15.favoredClass} kaufen, da hat man die besten Gewinnchancen, weil die mehr Gewinne in der Lostrommel haben.“ Was meinst du dazu? Bei welcher Klasse hat man die besten Gewinnchancen?`}
             </p>
           </>
         ) : null}
@@ -292,11 +291,17 @@ function VersionPages({
         <p className="ka-p ka-mt-lg"><b>Hilfe zum Wortschatz</b></p>
         <table className="ka-vocab">
           <tbody>
-            <tr><td>das Los, die Lose: el boleto de rifa</td></tr>
-            <tr><td>das Schild, die Schilder: el letrero</td></tr>
-            <tr><td>der Gewinn, die Gewinne: la ganancia</td></tr>
-            <tr><td>die Gewinnchance: la probabilidad de ganar</td></tr>
-            <tr><td>die Trommel: la tómbola</td></tr>
+            {(
+              m15?.vocab ?? [
+                ['das Los, die Lose', 'el boleto de rifa'],
+                ['das Schild, die Schilder', 'el letrero'],
+                ['der Gewinn, die Gewinne', 'la ganancia'],
+                ['die Gewinnchance', 'la probabilidad de ganar'],
+                ['die Trommel', 'la tómbola'],
+              ]
+            ).map(([deWord, esWord], i) => (
+              <tr key={i}><td>{deWord}: {esWord}</td></tr>
+            ))}
           </tbody>
         </table>
       </section>

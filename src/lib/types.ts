@@ -199,6 +199,15 @@ export type QuestionMeta =
       totalB: number
       speaker: string
       favoredClass: string
+      introDe?: string
+      signALine1?: string
+      signALine2?: string
+      signALine3?: string
+      signBLine1?: string
+      signBLine2?: string
+      signBLine3?: string
+      questionDe?: string
+      vocab?: [string, string][]
     }
 
 export interface Question {

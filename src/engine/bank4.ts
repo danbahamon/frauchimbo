@@ -77,20 +77,37 @@ export function g4oaA(ctx: Ctx) {
       scene('kitchen'),
     )
   }
+  const twoStories = [
+    {
+      en: `A garden has ${n(boxes).en} rows of ${n(each).en} tulips, plus ${n(extra).en} tulips by the gate. How many tulips are there?`,
+      de: `Ein Garten hat ${n(boxes).de} Reihen mit je ${n(each).de} Tulpen und ${n(extra).de} Tulpen am Tor. Wie viele Tulpen sind es?`,
+      es: `Un jardín tiene ${n(boxes).es} filas de ${n(each).es} tulipanes y ${n(extra).es} tulipanes junto a la puerta. ¿Cuántos tulipanes hay?`,
+      tone: 'bay' as const,
+    },
+    {
+      en: `A library unpacks ${n(boxes).en} boxes of ${n(each).en} books and ${n(extra).en} loose books on the cart. How many books in all?`,
+      de: `Eine Bibliothek packt ${n(boxes).de} Kisten mit je ${n(each).de} Büchern und ${n(extra).de} einzelne Bücher aus. Wie viele Bücher sind es?`,
+      es: `Una biblioteca abre ${n(boxes).es} cajas de ${n(each).es} libros y ${n(extra).es} libros sueltos. ¿Cuántos libros hay en total?`,
+      tone: 'market' as const,
+    },
+    {
+      en: `A classroom sets up ${n(boxes).en} tables with ${n(each).en} chairs each, plus ${n(extra).en} spare chairs along the wall. How many chairs?`,
+      de: `Im Klassenzimmer stehen ${n(boxes).de} Tische mit je ${n(each).de} Stühlen und ${n(extra).de} Ersatzstühle an der Wand. Wie viele Stühle sind es?`,
+      es: `Un salón tiene ${n(boxes).es} mesas con ${n(each).es} sillas cada una y ${n(extra).es} sillas extra. ¿Cuántas sillas hay?`,
+      tone: 'sky' as const,
+    },
+  ]
+  const ts = ctx.rng.pick(twoStories)
   return ask(
     ctx,
-    L(
-      `A garden has ${n(boxes).en} rows of ${n(each).en} tulips, plus ${n(extra).en} tulips by the gate. How many tulips are there?`,
-      `Ein Garten hat ${n(boxes).de} Reihen mit je ${n(each).de} Tulpen und ${n(extra).de} Tulpen am Tor. Wie viele Tulpen sind es?`,
-      `Un jardín tiene ${n(boxes).es} filas de ${n(each).es} tulipanes y ${n(extra).es} tulipanes junto a la puerta. ¿Cuántos tulipanes hay?`,
-    ),
+    L(ts.en, ts.de, ts.es),
     { type: 'number' },
     { kind: 'number', value: total },
     [
       L(`${n(boxes).en} × ${n(each).en} = ${n(boxes * each).en}.`, `${n(boxes).de} × ${n(each).de} = ${n(boxes * each).de}.`, `${n(boxes).es} × ${n(each).es} = ${n(boxes * each).es}.`),
       L(`${n(boxes * each).en} + ${n(extra).en} = ${n(total).en}.`, `${n(boxes * each).de} + ${n(extra).de} = ${n(total).de}.`, `${n(boxes * each).es} + ${n(extra).es} = ${n(total).es}.`),
     ],
-    scene('bay'),
+    scene(ts.tone),
   )
 }
 

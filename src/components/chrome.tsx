@@ -78,13 +78,6 @@ export function PrintSheet() {
   const totalPoints = qPoints.reduce((sum, pts) => sum + pts, 0)
   const earnedPoints = test.correct.reduce((sum, ok, index) => sum + (ok ? qPoints[index] ?? 1 : 0), 0)
   const scored = test.correct.filter(Boolean).length
-  const groups = new Map<string, { correct: number; total: number }>()
-  test.questions.forEach((question, index) => {
-    const row = groups.get(question.skillId) ?? { correct: 0, total: 0 }
-    row.total += 1
-    if (test.correct[index]) row.correct += 1
-    groups.set(question.skillId, row)
-  })
   return (
     <div className="print-root">
       <article className="print-sheet">
@@ -93,18 +86,44 @@ export function PrintSheet() {
         <p>
           {t(locale, 'print.name')}: {data.profile?.name || '____________'} · {t(locale, 'print.date')}: {new Date(test.finishedAt || Date.now()).toLocaleDateString(localeTag(locale))}
         </p>
-        {printJob.kind === 'teacher' ? (
-          <>
-            <div className="print-tiles">
-              <span><b>{hasWeights ? `${earnedPoints}/${totalPoints}` : `${scored}/${test.questions.length}`}</b> {t(locale, 'sum.score')}</span>
-              <span><b>{clock(test.times.reduce((sum, item) => sum + item, 0))}</b> {t(locale, 'sum.time')}</span>
-              <span><b>{test.questions.length - scored}</b> {t(locale, 'sum.wrong')}</span>
-            </div>
-            {[...groups.entries()].map(([skillId, row]) => (
-              <p key={skillId}>{getSkill(skillId) ? tx(locale, getSkill(skillId)?.title) : skillId} · {row.correct}/{row.total}</p>
-            ))}
-          </>
-        ) : null}
+        {printJob.kind === 'teacher' ? (() => {
+          const pct = totalPoints ? Math.round((earnedPoints / totalPoints) * 100) : 0
+          const totalTime = test.times.reduce((sum, item) => sum + item, 0)
+          const maxTime = Math.max(1000, ...test.times.map((ms) => ms || 0))
+          return (
+            <>
+              <div className="summary-hero print-hero">
+                <div className="ring" style={{ ['--p' as string]: `${pct}%` }}>
+                  <span>
+                    <b className="score-num">{pct}%</b>
+                    <small className="fine">{hasWeights ? `${earnedPoints}/${totalPoints}` : `${scored}/${test.questions.length}`}</small>
+                  </span>
+                </div>
+                <div className="sum-grid">
+                  <article className="card sum-tile"><small>{t(locale, 'sum.time')}</small><b>{clock(totalTime)}</b></article>
+                  <article className="card sum-tile"><small>{t(locale, 'sum.avg')}</small><b>{clock(totalTime / Math.max(1, test.questions.length))}</b></article>
+                  <article className="card sum-tile"><small>{t(locale, 'sum.wrong')}</small><b>{test.questions.length - scored}</b></article>
+                </div>
+              </div>
+              <div className="time-chart print-chart">
+                {test.questions.map((question, index) => {
+                  const spent = test.times[index] ?? 0
+                  const ok = Boolean(test.correct[index])
+                  const heightPct = Math.max(12, Math.round((spent / maxTime) * 100))
+                  return (
+                    <div key={question.id} className="time-bar-btn" data-ok={ok}>
+                      <span className="time-bar-val">{clock(spent)}</span>
+                      <span className="time-bar-track">
+                        <i className="time-bar-fill" style={{ height: `${heightPct}%` }} />
+                      </span>
+                      <span className="time-bar-num">{index + 1}</span>
+                    </div>
+                  )
+                })}
+              </div>
+            </>
+          )
+        })() : null}
         <div className="print-stack">
           {groupBySkill(test.questions).map((section) => {
             const skill = getSkill(section.skillId)

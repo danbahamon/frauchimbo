@@ -24,10 +24,94 @@ export function g6rp(ctx: Ctx) {
     const winsB = pick.p2 * pick.s2
     const totalB = pick.q2 * pick.s2
     const [classA, classB] = ctx.rng.pick([['6a', '6d'], ['6b', '6c'], ['6a', '6c'], ['6b', '6d']])
-    const speaker = ctx.rng.pick(['Karin', 'Lukas', 'Mia', 'Jonas'])
+    const speaker = ctx.rng.pick(['Karin', 'Lukas', 'Mia', 'Jonas', 'Sofia', 'Mateo'])
     const common = lcm(pick.q1, pick.q2)
     const c1 = pick.p1 * (common / pick.q1)
     const c2 = pick.p2 * (common / pick.q2)
+
+    const scenarios = [
+      {
+        en: `At the school Christmas bazaar, two sixth-grade classes sell raffle tickets. Class ${classA} advertises ${n(winsA).en} prizes out of ${n(totalA).en} tickets. Class ${classB} advertises ${n(winsB).en} prizes out of ${n(totalB).en} tickets. ${speaker} says: “Buy from Class ${classA}, because they have more prizes.” Which class actually has the better chance of winning?`,
+        de: `Auf dem Weihnachtsbazar der Schule verkaufen zwei sechste Klassen Lose. Klasse ${classA}: ${n(winsA).de} Gewinne bei ${n(totalA).de} Losen. Klasse ${classB}: ${n(winsB).de} Gewinne bei ${n(totalB).de} Losen. ${speaker} sagt: „Du musst bei der Klasse ${classA} kaufen, weil die mehr Gewinne haben.“ Bei welcher Klasse hat man die besseren Gewinnchancen?`,
+        es: `En el bazar escolar, dos clases de sexto venden boletos de rifa. Clase ${classA}: ${n(winsA).es} premios en ${n(totalA).es} boletos. Clase ${classB}: ${n(winsB).es} premios en ${n(totalB).es} boletos. ${speaker} dice: “Compra en la clase ${classA} porque tiene más premios”. ¿Qué clase tiene mejor probabilidad de ganar?`,
+        introDe: 'Auf dem Weihnachtsbazar der Schule verkaufen zwei sechste Klassen Lose. Auf ihren Schildern steht:',
+        signALine1: `Supergewinn bei ${classA}:`,
+        signALine2: `${winsA} Gewinne`,
+        signALine3: `bei ${totalA} Losen!!!`,
+        signBLine1: `Riesenchance bei ${classB}:`,
+        signBLine2: `${winsB} Gewinne`,
+        signBLine3: `bei ${totalB} Losen!!!`,
+        questionDe: `${speaker} sagt: „Du musst bei der Klasse ${classA} kaufen, da hat man die besten Gewinnchancen, weil die mehr Gewinne in der Lostrommel haben.“ Was meinst du dazu? Bei welcher Klasse hat man die besten Gewinnchancen?`,
+        vocab: [
+          ['das Los, die Lose', 'el boleto de rifa'],
+          ['das Schild, die Schilder', 'el letrero'],
+          ['der Gewinn, die Gewinne', 'la ganancia / el premio'],
+          ['die Gewinnchance', 'la probabilidad de ganar'],
+          ['die Trommel', 'la tómbola'],
+        ] as [string, string][],
+      },
+      {
+        en: `At the school sports festival, two sixth-grade classes compete in basketball free throws. Class ${classA} scored ${n(winsA).en} baskets out of ${n(totalA).en} shots. Class ${classB} scored ${n(winsB).en} baskets out of ${n(totalB).en} shots. ${speaker} says: “Class ${classA} shot better because they made more baskets.” Which class actually has the better hit rate?`,
+        de: `Beim Sportfest der Schule treten zwei sechste Klassen im Basketball-Freiwurf an. Klasse ${classA}: ${n(winsA).de} Treffer bei ${n(totalA).de} Würfen. Klasse ${classB}: ${n(winsB).de} Treffer bei ${n(totalB).de} Würfen. ${speaker} sagt: „Klasse ${classA} war treffsicherer, weil sie mehr Körbe geworfen haben.“ Welche Klasse hat wirklich die bessere Trefferquote?`,
+        es: `En el festival deportivo, dos clases de sexto compiten en tiros libres de baloncesto. Clase ${classA}: ${n(winsA).es} aciertos en ${n(totalA).es} tiros. Clase ${classB}: ${n(winsB).es} aciertos en ${n(totalB).es} tiros. ${speaker} dice: “La clase ${classA} lanzó mejor porque encestó más”. ¿Qué clase tiene realmente mejor puntería?`,
+        introDe: 'Beim Sportfest der Schule treten zwei sechste Klassen im Basketball-Freiwurf an. Auf den Tafeln steht:',
+        signALine1: `Ergebnis der ${classA}:`,
+        signALine2: `${winsA} Treffer`,
+        signALine3: `bei ${totalA} Würfen`,
+        signBLine1: `Ergebnis der ${classB}:`,
+        signBLine2: `${winsB} Treffer`,
+        signBLine3: `bei ${totalB} Würfen`,
+        questionDe: `${speaker} sagt: „Die Klasse ${classA} ist treffsicherer, weil sie mehr Treffer erzielt hat.“ Was meinst du dazu? Welche Klasse hat die bessere Trefferquote?`,
+        vocab: [
+          ['das Sportfest', 'el festival deportivo'],
+          ['der Treffer, die Treffer', 'el acierto / la canasta'],
+          ['der Wurf, die Würfe', 'el lanzamiento'],
+          ['die Trefferquote', 'el porcentaje de aciertos'],
+          ['die Tafel, die Tafeln', 'el marcador / pizarrón'],
+        ] as [string, string][],
+      },
+      {
+        en: `During Reading Week, two sixth-grade classes run a mystery book draw with golden bookmarks hidden inside. Class ${classA} hid ${n(winsA).en} golden bookmarks in ${n(totalA).en} books. Class ${classB} hid ${n(winsB).en} golden bookmarks in ${n(totalB).en} books. ${speaker} says: “Pick from Class ${classA}, they have more golden bookmarks.” Which class gives the better chance of finding one?`,
+        de: `In der Lesewoche verstecken zwei sechste Klassen goldene Lesezeichen in Büchern. Klasse ${classA}: ${n(winsA).de} goldene Lesezeichen in ${n(totalA).de} Büchern. Klasse ${classB}: ${n(winsB).de} goldene Lesezeichen in ${n(totalB).de} Büchern. ${speaker} sagt: „Nimm ein Buch der Klasse ${classA}, dort gibt es mehr goldene Lesezeichen.“ Bei welcher Klasse ist die Chance größer?`,
+        es: `En la semana de la lectura, dos clases esconden marcapáginas dorados en libros. Clase ${classA}: ${n(winsA).es} dorados en ${n(totalA).es} libros. Clase ${classB}: ${n(winsB).es} dorados en ${n(totalB).es} libros. ${speaker} dice: “Elige de la clase ${classA} porque tiene más marcapáginas dorados”. ¿En qué clase hay mayor probabilidad?`,
+        introDe: 'In der Lesewoche verstecken zwei sechste Klassen goldene Lesezeichen in Büchern. Auf ihren Plakaten steht:',
+        signALine1: `Bücherkiste ${classA}:`,
+        signALine2: `${winsA} Lesezeichen`,
+        signALine3: `in ${totalA} Büchern`,
+        signBLine1: `Bücherkiste ${classB}:`,
+        signBLine2: `${winsB} Lesezeichen`,
+        signBLine3: `in ${totalB} Büchern`,
+        questionDe: `${speaker} sagt: „Bei der Klasse ${classA} findest du eher ein goldenes Lesezeichen, weil dort mehr versteckt sind.“ Was meinst du dazu? Bei welcher Klasse ist die Chance größer?`,
+        vocab: [
+          ['die Lesewoche', 'la semana de lectura'],
+          ['das Lesezeichen', 'el marcapáginas'],
+          ['verstecken', 'esconder'],
+          ['das Plakat, die Plakate', 'el cartel'],
+          ['die Chance', 'la probabilidad'],
+        ] as [string, string][],
+      },
+      {
+        en: `At the summer fair, two sixth-grade classes run a wheel-of-fortune booth. Class ${classA} has ${n(winsA).en} winning fields out of ${n(totalA).en} spins recorded. Class ${classB} has ${n(winsB).en} winning fields out of ${n(totalB).en} spins recorded. ${speaker} says: “Play at Class ${classA} because they gave out more prizes.” Which class actually has the higher winning chance?`,
+        de: `Auf dem Sommerfest betreiben zwei sechste Klassen ein Glücksrad. Klasse ${classA}: ${n(winsA).de} Gewinne bei ${n(totalA).de} Drehungen. Klasse ${classB}: ${n(winsB).de} Gewinne bei ${n(totalB).de} Drehungen. ${speaker} sagt: „Geh zu Klasse ${classA}, dort gab es mehr Gewinne.“ Bei welcher Klasse sind die Gewinnchancen wirklich höher?`,
+        es: `En la feria de verano, dos clases tienen una ruleta de premios. Clase ${classA}: ${n(winsA).es} premios en ${n(totalA).es} giros. Clase ${classB}: ${n(winsB).es} premios en ${n(totalB).es} giros. ${speaker} dice: “Juega en la clase ${classA} porque dio más premios”. ¿Qué clase tiene mayor probabilidad de ganar?`,
+        introDe: 'Auf dem Sommerfest betreiben zwei sechste Klassen ein Glücksrad. Auf ihren Schildern steht:',
+        signALine1: `Glücksrad der ${classA}:`,
+        signALine2: `${winsA} Gewinne`,
+        signALine3: `bei ${totalA} Drehungen`,
+        signBLine1: `Glücksrad der ${classB}:`,
+        signBLine2: `${winsB} Gewinne`,
+        signBLine3: `bei ${totalB} Drehungen`,
+        questionDe: `${speaker} sagt: „Geh zum Stand der Klasse ${classA}, dort gab es mehr Gewinne.“ Was meinst du dazu? Bei welcher Klasse hat man die besseren Gewinnchancen?`,
+        vocab: [
+          ['das Sommerfest', 'la feria de verano'],
+          ['das Glücksrad', 'la ruleta de la suerte'],
+          ['die Drehung, die Drehungen', 'el giro'],
+          ['der Stand', 'el puesto'],
+          ['die Gewinnchance', 'la probabilidad de ganar'],
+        ] as [string, string][],
+      },
+    ]
+    const sc = ctx.rng.pick(scenarios)
     const pack = textChoice(
       L(`Class ${classB}`, `Klasse ${classB}`, `Clase ${classB}`),
       [
@@ -38,11 +122,7 @@ export function g6rp(ctx: Ctx) {
     )
     return ask(
       ctx,
-      L(
-        `At the school Christmas bazaar, two sixth-grade classes sell raffle tickets. Class ${classA} advertises ${n(winsA).en} prizes out of ${n(totalA).en} tickets. Class ${classB} advertises ${n(winsB).en} prizes out of ${n(totalB).en} tickets. ${speaker} says: “Buy from Class ${classA}, because they have more prizes.” Which class actually has the better chance of winning?`,
-        `Auf dem Weihnachtsbazar der Schule verkaufen zwei sechste Klassen Lose. Klasse ${classA}: ${n(winsA).de} Gewinne bei ${n(totalA).de} Losen. Klasse ${classB}: ${n(winsB).de} Gewinne bei ${n(totalB).de} Losen. ${speaker} sagt: „Du musst bei der Klasse ${classA} kaufen, weil die mehr Gewinne haben.“ Bei welcher Klasse hat man die besseren Gewinnchancen?`,
-        `En el bazar escolar, dos clases de sexto venden boletos de rifa. Clase ${classA}: ${n(winsA).es} premios en ${n(totalA).es} boletos. Clase ${classB}: ${n(winsB).es} premios en ${n(totalB).es} boletos. ${speaker} dice: “Compra en la clase ${classA} porque tiene más premios”. ¿Qué clase tiene mejor probabilidad de ganar?`,
-      ),
+      L(sc.en, sc.de, sc.es),
       { type: 'choice', options: pack.options },
       pack.answer,
       [
@@ -58,7 +138,26 @@ export function g6rp(ctx: Ctx) {
         ),
       ],
       undefined,
-      { kind: 'ka-odds', classA, winsA, totalA, classB, winsB, totalB, speaker, favoredClass: classA },
+      {
+        kind: 'ka-odds',
+        classA,
+        winsA,
+        totalA,
+        classB,
+        winsB,
+        totalB,
+        speaker,
+        favoredClass: classA,
+        introDe: sc.introDe,
+        signALine1: sc.signALine1,
+        signALine2: sc.signALine2,
+        signALine3: sc.signALine3,
+        signBLine1: sc.signBLine1,
+        signBLine2: sc.signBLine2,
+        signBLine3: sc.signBLine3,
+        questionDe: sc.questionDe,
+        vocab: sc.vocab,
+      },
     )
   }
   if (ctx.mode === 'build') {
@@ -107,10 +206,37 @@ export function g6rp(ctx: Ctx) {
     ])
   }
   const k = ctx.rng.int(2, 6)
-  return ask(ctx, L(`Snails to stones are ${n(a).en}:${n(b).en}. There are ${n(a * k).en} snails. How many stones?`, `Schnecken zu Steinen sind ${n(a).de}:${n(b).de}. Es gibt ${n(a * k).de} Schnecken. Wie viele Steine?`, `Caracoles a piedras son ${n(a).es}:${n(b).es}. Hay ${n(a * k).es} caracoles. ¿Cuántas piedras?`), { type: 'number' }, { kind: 'number', value: b * k }, [
-    L(`The snails are ${n(k).en} times the first term.`, `Die Schnecken sind das ${n(k).de}-Fache des ersten Glieds.`, `Los caracoles son ${n(k).es} veces el primer término.`),
+  const ratioStories = [
+    {
+      en: `Snails to stones are ${n(a).en}:${n(b).en}. There are ${n(a * k).en} snails. How many stones?`,
+      de: `Schnecken zu Steinen sind ${n(a).de}:${n(b).de}. Es gibt ${n(a * k).de} Schnecken. Wie viele Steine?`,
+      es: `Caracoles a piedras son ${n(a).es}:${n(b).es}. Hay ${n(a * k).es} caracoles. ¿Cuántas piedras?`,
+      tone: 'bay' as const,
+    },
+    {
+      en: `A paint mix uses red to blue in the ratio ${n(a).en}:${n(b).en}. You pour ${n(a * k).en} cups of red. How many cups of blue?`,
+      de: `Eine Farbmischung nutzt Rot zu Blau im Verhältnis ${n(a).de}:${n(b).de}. Du nimmst ${n(a * k).de} Becher Rot. Wie viele Becher Blau?`,
+      es: `Una mezcla de pintura usa rojo a azul en razón ${n(a).es}:${n(b).es}. Usas ${n(a * k).es} tazas de rojo. ¿Cuántas de azul?`,
+      tone: 'kitchen' as const,
+    },
+    {
+      en: `On a school trip, teachers to students are ${n(a).en}:${n(b).en}. There are ${n(a * k).en} teachers. How many students?`,
+      de: `Bei einem Ausflug ist das Verhältnis Lehrkräfte zu Kindern ${n(a).de}:${n(b).de}. Es sind ${n(a * k).de} Lehrkräfte dabei. Wie viele Kinder?`,
+      es: `En una excursión, docentes a estudiantes están en razón ${n(a).es}:${n(b).es}. Hay ${n(a * k).es} docentes. ¿Cuántos estudiantes?`,
+      tone: 'sky' as const,
+    },
+    {
+      en: `A fruit basket keeps apples to oranges at ${n(a).en}:${n(b).en}. It holds ${n(a * k).en} apples. How many oranges?`,
+      de: `Ein Obstkorb hat Äpfel zu Orangen im Verhältnis ${n(a).de}:${n(b).de}. Darin liegen ${n(a * k).de} Äpfel. Wie viele Orangen?`,
+      es: `Una canasta tiene manzanas a naranjas en razón ${n(a).es}:${n(b).es}. Hay ${n(a * k).es} manzanas. ¿Cuántas naranjas?`,
+      tone: 'market' as const,
+    },
+  ]
+  const rs = ctx.rng.pick(ratioStories)
+  return ask(ctx, L(rs.en, rs.de, rs.es), { type: 'number' }, { kind: 'number', value: b * k }, [
+    L(`The first part is ${n(k).en} times as large.`, `Der erste Teil ist das ${n(k).de}-Fache.`, `La primera parte es ${n(k).es} veces mayor.`),
     L(`${n(b).en} × ${n(k).en} = ${n(b * k).en}.`, `${n(b).de} × ${n(k).de} = ${n(b * k).de}.`, `${n(b).es} × ${n(k).es} = ${n(b * k).es}.`),
-  ], scene('bay'))
+  ], scene(rs.tone))
 }
 
 export function g6nsA(ctx: Ctx) {
@@ -118,10 +244,31 @@ export function g6nsA(ctx: Ctx) {
   if (ctx.mode === 'word') {
     const pieces = ctx.rng.int(2, 5)
     const each = ctx.rng.pick([2, 3, 4])
-    return ask(ctx, L(`A ribbon is ${n(pieces).en} m long. Each bow uses ${frac(0, 1, each)} m. How many bows?`, `Ein Band ist ${n(pieces).de} m lang. Jede Schleife braucht ${frac(0, 1, each)} m. Wie viele Schleifen?`, `Una cinta mide ${n(pieces).es} m. Cada lazo usa ${frac(0, 1, each)} m. ¿Cuántos lazos?`), { type: 'number' }, { kind: 'number', value: pieces * each }, [
+    const divStories = [
+      {
+        en: `A ribbon is ${n(pieces).en} m long. Each bow uses ${frac(0, 1, each)} m. How many bows?`,
+        de: `Ein Band ist ${n(pieces).de} m lang. Jede Schleife braucht ${frac(0, 1, each)} m. Wie viele Schleifen?`,
+        es: `Una cinta mide ${n(pieces).es} m. Cada lazo usa ${frac(0, 1, each)} m. ¿Cuántos lazos?`,
+        tone: 'market' as const,
+      },
+      {
+        en: `A jug holds ${n(pieces).en} L of juice. Each glass holds ${frac(0, 1, each)} L. How many glasses can you fill?`,
+        de: `Ein Krug enthält ${n(pieces).de} L Saft. In jedes Glas passen ${frac(0, 1, each)} L. Wie viele Gläser werden voll?`,
+        es: `Una jarra tiene ${n(pieces).es} L de jugo. Cada vaso lleva ${frac(0, 1, each)} L. ¿Cuántos vasos llenas?`,
+        tone: 'kitchen' as const,
+      },
+      {
+        en: `A hiking trail is ${n(pieces).en} km long. Markers sit every ${frac(0, 1, each)} km. How many sections are there?`,
+        de: `Ein Wanderweg ist ${n(pieces).de} km lang. Alle ${frac(0, 1, each)} km steht ein Schild. Wie viele Abschnitte sind es?`,
+        es: `Un sendero mide ${n(pieces).es} km. Hay una señal cada ${frac(0, 1, each)} km. ¿Cuántos tramos hay?`,
+        tone: 'sky' as const,
+      },
+    ]
+    const ds = ctx.rng.pick(divStories)
+    return ask(ctx, L(ds.en, ds.de, ds.es), { type: 'number' }, { kind: 'number', value: pieces * each }, [
       L(`${n(pieces).en} ÷ ${frac(0, 1, each)} = ${n(pieces).en} × ${n(each).en}.`, `${n(pieces).de} ÷ ${frac(0, 1, each)} = ${n(pieces).de} × ${n(each).de}.`, `${n(pieces).es} ÷ ${frac(0, 1, each)} = ${n(pieces).es} × ${n(each).es}.`),
-      L(`That makes ${n(pieces * each).en} bows.`, `Das ergibt ${n(pieces * each).de} Schleifen.`, `Eso da ${n(pieces * each).es} lazos.`),
-    ], scene('market'))
+      L(`That makes ${n(pieces * each).en}.`, `Das ergibt ${n(pieces * each).de}.`, `Eso da ${n(pieces * each).es}.`),
+    ], scene(ds.tone))
   }
   if (ctx.mode === 'whole') {
     const whole = ctx.rng.int(2, 7)
