@@ -8,6 +8,7 @@ import { identityKnobs, unitKey, unitTitle, unitVariant } from '../lib/units'
 import type { KnobValues, Locale, Pin, TestRecord } from '../lib/types'
 import { useStore } from '../state'
 import { Icon } from '../components/Icon'
+import { Mascot } from '../components/Mascot'
 
 function clock(ms: number) {
   const total = Math.max(0, Math.round(ms / 1000))
@@ -170,27 +171,50 @@ export function StudentHome() {
     setRoute({ name: 'run' })
   }
 
+  const activeAnswered = data.active ? data.active.responses.filter((item) => item != null).length : 0
+
   return (
     <div className="student-home">
       {data.active ? (
-        <button
-          type="button"
-          className="primary wide"
-          style={{ marginBottom: 18 }}
-          onClick={() => setRoute({ name: 'run' })}
-        >
-          <Icon name="forward" size={18} />
-          {labels.resume} · {tx(locale, data.active.blueprint.title) || `${data.active.index + 1}/${data.active.questions.length}`}
-        </button>
+        <div className="sh-resume-card">
+          <div className="sh-resume-left">
+            <Mascot mood="think" size={48} />
+            <div className="sh-resume-copy">
+              <p className="kicker">{labels.resume}</p>
+              <b>{tx(locale, data.active.blueprint.title) || labels.tests}</b>
+              <small className="fine">
+                {activeAnswered}/{data.active.questions.length}
+              </small>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => setRoute({ name: 'run' })}
+          >
+            {labels.resume}
+            <Icon name="forward" size={17} />
+          </button>
+        </div>
       ) : null}
 
       {/* SECTION 1: TRAINING SLOTS */}
       <section className="sh-section">
         <div className="sh-head">
-          <h2>{labels.training}</h2>
+          <span className="sh-badge sh-badge-train">
+            <Mascot mood="think" size={38} />
+          </span>
+          <div className="sh-head-copy">
+            <h2>{labels.training}</h2>
+          </div>
         </div>
         {pins.length === 0 && seenUnits.length === 0 ? (
-          <p className="muted">{labels.trainingEmpty}</p>
+          <div className="sh-empty-card sh-empty-train">
+            <span className="sh-empty-ico" aria-hidden="true">
+              <Icon name="spark" size={20} />
+            </span>
+            <p className="muted">{labels.trainingEmpty}</p>
+          </div>
         ) : (
           <div className="sh-grid">
             {pins.map((pin) => {
@@ -241,10 +265,20 @@ export function StudentHome() {
       {/* SECTION 2: TESTS */}
       <section className="sh-section">
         <div className="sh-head">
-          <h2>{labels.tests}</h2>
+          <span className="sh-badge sh-badge-test">
+            <Mascot mood="idle" size={38} />
+          </span>
+          <div className="sh-head-copy">
+            <h2>{labels.tests}</h2>
+          </div>
         </div>
         {recentTests.length === 0 ? (
-          <p className="muted">{labels.testsEmpty}</p>
+          <div className="sh-empty-card sh-empty-test">
+            <span className="sh-empty-ico" aria-hidden="true">
+              <Icon name="test" size={20} />
+            </span>
+            <p className="muted">{labels.testsEmpty}</p>
+          </div>
         ) : (
           <div className="sh-grid">
             {recentTests.map((test) => {
@@ -272,19 +306,39 @@ export function StudentHome() {
       {/* SECTION 3: BASIC STATS (3 SLOTS) */}
       <section className="sh-section">
         <div className="sh-head">
-          <h2>{labels.stats}</h2>
+          <span className="sh-badge sh-badge-stats">
+            <Mascot mood="joy" size={38} />
+          </span>
+          <div className="sh-head-copy">
+            <h2>{labels.stats}</h2>
+          </div>
         </div>
         <div className="sh-grid">
-          <article className="sh-stat">
-            <small>{labels.seen}</small>
+          <article className="sh-stat sh-stat-seen">
+            <div className="sh-stat-top">
+              <small>{labels.seen}</small>
+              <span className="sh-stat-ico" aria-hidden="true">
+                <Icon name="practice" size={16} />
+              </span>
+            </div>
             <b>{totalSeen}</b>
           </article>
-          <article className="sh-stat">
-            <small>{labels.correct}</small>
+          <article className="sh-stat sh-stat-correct">
+            <div className="sh-stat-top">
+              <small>{labels.correct}</small>
+              <span className="sh-stat-ico" aria-hidden="true">
+                <Icon name="check" size={16} />
+              </span>
+            </div>
             <b>{totalCorrect}</b>
           </article>
-          <article className="sh-stat">
-            <small>{labels.time}</small>
+          <article className="sh-stat sh-stat-time">
+            <div className="sh-stat-top">
+              <small>{labels.time}</small>
+              <span className="sh-stat-ico" aria-hidden="true">
+                <Icon name="clock" size={16} />
+              </span>
+            </div>
             <b>{clock(totalTimeMs)}</b>
           </article>
         </div>

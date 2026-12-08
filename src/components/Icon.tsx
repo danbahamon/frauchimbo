@@ -21,6 +21,77 @@ export type IconName =
   | 'upload'
   | 'trash'
   | 'device'
+  | 'clock'
+  | 'edit'
+  | 'chevronDown'
+
+export function FlagIcon({ locale, size = 22 }: { locale: 'de' | 'es' | 'en'; size?: number }) {
+  const height = Math.round(size * 0.72)
+  return (
+    <svg
+      className="flag-icon"
+      width={size}
+      height={height}
+      viewBox="0 0 28 20"
+      aria-hidden="true"
+      style={{ flex: 'none' }}
+    >
+      <defs>
+        <clipPath id={`flag-clip-${locale}-${size}`}>
+          <rect x="0" y="0" width="28" height="20" rx="3.5" />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#flag-clip-${locale}-${size})`}>
+        {locale === 'de' ? (
+          <>
+            <rect width="28" height="6.67" y="0" fill="#1f1c18" />
+            <rect width="28" height="6.67" y="6.67" fill="#d92b2b" />
+            <rect width="28" height="6.67" y="13.33" fill="#f5c431" />
+          </>
+        ) : null}
+        {locale === 'es' ? (
+          <>
+            <rect width="28" height="5" y="0" fill="#c8232c" />
+            <rect width="28" height="10" y="5" fill="#f6c431" />
+            <rect width="28" height="5" y="15" fill="#c8232c" />
+            <rect x="6.2" y="7.4" width="3.6" height="5.2" rx="1" fill="#b42029" />
+            <rect x="7.1" y="8.2" width="1.8" height="3.2" rx="0.5" fill="#f6c431" />
+          </>
+        ) : null}
+        {locale === 'en' ? (
+          <>
+            <rect width="28" height="20" fill="#ffffff" />
+            <rect width="28" height="1.54" y="0" fill="#c82832" />
+            <rect width="28" height="1.54" y="3.08" fill="#c82832" />
+            <rect width="28" height="1.54" y="6.15" fill="#c82832" />
+            <rect width="28" height="1.54" y="9.23" fill="#c82832" />
+            <rect width="28" height="1.54" y="12.31" fill="#c82832" />
+            <rect width="28" height="1.54" y="15.38" fill="#c82832" />
+            <rect width="28" height="1.54" y="18.46" fill="#c82832" />
+            <rect width="12.5" height="10.77" x="0" y="0" fill="#233b7a" />
+            <g fill="#ffffff">
+              <circle cx="2.5" cy="2.2" r="0.65" />
+              <circle cx="5.2" cy="2.2" r="0.65" />
+              <circle cx="7.9" cy="2.2" r="0.65" />
+              <circle cx="10.4" cy="2.2" r="0.65" />
+              <circle cx="3.8" cy="4.2" r="0.65" />
+              <circle cx="6.5" cy="4.2" r="0.65" />
+              <circle cx="9.2" cy="4.2" r="0.65" />
+              <circle cx="2.5" cy="6.2" r="0.65" />
+              <circle cx="5.2" cy="6.2" r="0.65" />
+              <circle cx="7.9" cy="6.2" r="0.65" />
+              <circle cx="10.4" cy="6.2" r="0.65" />
+              <circle cx="3.8" cy="8.2" r="0.65" />
+              <circle cx="6.5" cy="8.2" r="0.65" />
+              <circle cx="9.2" cy="8.2" r="0.65" />
+            </g>
+          </>
+        ) : null}
+      </g>
+      <rect x="0.4" y="0.4" width="27.2" height="19.2" rx="3.2" fill="none" stroke="rgba(28,23,18,0.16)" strokeWidth="0.8" />
+    </svg>
+  )
+}
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
@@ -69,6 +140,16 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
           <rect {...common} x="16.6" y="7.5" width="5" height="9.5" rx="1.2" />
         </>
       ) : null}
+      {name === 'clock' ? (
+        <>
+          <circle {...common} cx="12" cy="12" r="8.5" />
+          <path {...common} d="M12 7.5V12l3.2 2" />
+        </>
+      ) : null}
+      {name === 'edit' ? (
+        <path {...common} d="M4.5 19.5h3.2l9.8-9.8-3.2-3.2-9.8 9.8v3.2zM13.2 7.6l3.2 3.2" />
+      ) : null}
+      {name === 'chevronDown' ? <path {...common} d="m6.5 9.5 5.5 5.5 5.5-5.5" /> : null}
     </svg>
   )
 }

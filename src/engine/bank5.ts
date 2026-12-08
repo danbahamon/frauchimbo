@@ -371,6 +371,112 @@ function mentalWhole(ctx: Ctx) {
 }
 
 export function g5nfA(ctx: Ctx) {
+  if (ctx.mode === 'word') {
+    const scenario = ctx.rng.int(0, 4)
+    const d1 = ctx.rng.pick([2, 3, 4, 5, 6, 8])
+    const d2 = ctx.rng.pick([2, 3, 4, 5, 6, 8].filter((d) => d !== d1))
+    const n1 = ctx.rng.int(1, d1 - 1)
+    const n2 = ctx.rng.int(1, d2 - 1)
+    const common = (d1 * d2) / gcdSafe(d1, d2)
+    if (scenario === 0) {
+      // Market shopping total weight (3 items)
+      const w1 = ctx.rng.int(1, 3)
+      const w2 = ctx.rng.int(1, 3)
+      const w3 = ctx.rng.int(1, 2)
+      const totalNum = (w1 * d1 + n1) * (common / d1) + w2 * common + (w3 * d2 + n2) * (common / d2)
+      const buyer = ctx.rng.pick(['José', 'Lina', 'Mateo', 'Clara'])
+      return fractionQuestion(
+        ctx,
+        totalNum,
+        common,
+        L(
+          `${buyer} buys ${frac(w1, n1, d1)} kg of potatoes, ${n(w2).en} kg of carrots, and ${frac(w3, n2, d2)} kg of melon at the market. How heavy is the shopping bag in total (in kg)?`,
+          `${buyer} kauft auf dem Markt ${frac(w1, n1, d1)} kg Kartoffeln, ${n(w2).de} kg Karotten und ${frac(w3, n2, d2)} kg Melone. Wie schwer ist der Einkauf insgesamt (in kg)?`,
+          `${buyer} compra en el mercado ${frac(w1, n1, d1)} kg de papas, ${n(w2).es} kg de zanahorias y ${frac(w3, n2, d2)} kg de melón. ¿Cuánto pesa la compra en total (en kg)?`,
+        ),
+        [
+          L(`Add the whole kilograms and bring the fractions to the common denominator ${n(common).en}.`, `Addiere die ganzen Kilogramm und bringe die Brüche auf den gemeinsamen Nenner ${n(common).de}.`, `Suma los kilogramos enteros y lleva las fracciones al denominador común ${n(common).es}.`),
+          L(`Combine and simplify the result.`, `Fasse zusammen und kürze das Ergebnis.`, `Combina y simplifica el resultado.`),
+        ],
+      )
+    }
+    if (scenario === 1) {
+      // Hiking trail two legs (add)
+      const w1 = ctx.rng.int(2, 5)
+      const w2 = ctx.rng.int(1, 4)
+      const totalNum = (w1 * d1 + n1) * (common / d1) + (w2 * d2 + n2) * (common / d2)
+      return fractionQuestion(
+        ctx,
+        totalNum,
+        common,
+        L(
+          `On a hike, the morning trail is ${frac(w1, n1, d1)} km long and the afternoon trail is ${frac(w2, n2, d2)} km long. How many kilometers is the whole hike?`,
+          `Bei einer Wanderung ist der Weg am Morgen ${frac(w1, n1, d1)} km lang und am Nachmittag ${frac(w2, n2, d2)} km lang. Wie viele Kilometer sind es insgesamt?`,
+          `En una caminata, el tramo de la mañana mide ${frac(w1, n1, d1)} km y el de la tarde ${frac(w2, n2, d2)} km. ¿Cuántos kilómetros mide toda la caminata?`,
+        ),
+        [
+          L(`Common denominator of ${n(d1).en} and ${n(d2).en} is ${n(common).en}.`, `Der gemeinsame Nenner von ${n(d1).de} und ${n(d2).de} ist ${n(common).de}.`, `El denominador común de ${n(d1).es} y ${n(d2).es} es ${n(common).es}.`),
+          L(`Add both distances and simplify.`, `Addiere beide Strecken und kürze.`, `Suma ambas distancias y simplifica.`),
+        ],
+      )
+    }
+    if (scenario === 2) {
+      // Cutting a ribbon / wooden board (subtract mixed numbers)
+      const w1 = ctx.rng.int(4, 7)
+      const w2 = ctx.rng.int(1, w1 - 2)
+      const totalNum = (w1 * d1 + n1) * (common / d1) - (w2 * d2 + n2) * (common / d2)
+      return fractionQuestion(
+        ctx,
+        totalNum,
+        common,
+        L(
+          `A wooden board is ${frac(w1, n1, d1)} m long. A carpenter saws off ${frac(w2, n2, d2)} m. How many meters remain?`,
+          `Ein Holzbrett ist ${frac(w1, n1, d1)} m lang. Ein Schreiner sägt ${frac(w2, n2, d2)} m ab. Wie viele Meter bleiben übrig?`,
+          `Una tabla de madera mide ${frac(w1, n1, d1)} m. Un carpintero corta ${frac(w2, n2, d2)} m. ¿Cuántos metros quedan?`,
+        ),
+        [
+          L(`Convert to the common denominator ${n(common).en}, then subtract.`, `Bringe auf den gemeinsamen Nenner ${n(common).de} und subtrahiere.`, `Convierte al denominador común ${n(common).es} y resta.`),
+          L(`Simplify the remaining length.`, `Kürze die Restlänge.`, `Simplifica la longitud restante.`),
+        ],
+      )
+    }
+    if (scenario === 3) {
+      // Recipe liquids (add)
+      const totalNum = n1 * (common / d1) + n2 * (common / d2)
+      return fractionQuestion(
+        ctx,
+        totalNum,
+        common,
+        L(
+          `A smoothie recipe mixes ${frac(0, n1, d1)} l of orange juice and ${frac(0, n2, d2)} l of mango juice. How many liters of juice is that altogether?`,
+          `Für einen Smoothie werden ${frac(0, n1, d1)} l Orangensaft und ${frac(0, n2, d2)} l Mangosaft gemischt. Wie viele Liter Saft sind das zusammen?`,
+          `Para un batido se mezclan ${frac(0, n1, d1)} l de jugo de naranja y ${frac(0, n2, d2)} l de jugo de mango. ¿Cuántos litros de jugo hay en total?`,
+        ),
+        [
+          L(`Common denominator: ${n(common).en}.`, `Gemeinsamer Nenner: ${n(common).de}.`, `Denominador común: ${n(common).es}.`),
+          L(`Add the two fractions and simplify.`, `Addiere die beiden Brüche und kürze.`, `Suma las dos fracciones y simplifica.`),
+        ],
+      )
+    }
+    // Water tank remaining (subtract)
+    const w1 = ctx.rng.int(3, 6)
+    const w2 = ctx.rng.int(1, w1 - 1)
+    const totalNum = (w1 * d1 + n1) * (common / d1) - (w2 * d2 + n2) * (common / d2)
+    return fractionQuestion(
+      ctx,
+      totalNum,
+      common,
+      L(
+        `A watering can holds ${frac(w1, n1, d1)} l of water. After watering the flowers, ${frac(w2, n2, d2)} l has been used. How many liters are left?`,
+        `In einer Gießkanne sind ${frac(w1, n1, d1)} l Wasser. Beim Gießen werden ${frac(w2, n2, d2)} l verbraucht. Wie viele Liter bleiben übrig?`,
+        `Una regadera tiene ${frac(w1, n1, d1)} l de agua. Al regar las flores se usan ${frac(w2, n2, d2)} l. ¿Cuántos litros quedan?`,
+      ),
+      [
+        L(`Use the common denominator ${n(common).en} and subtract.`, `Nutze den gemeinsamen Nenner ${n(common).de} und subtrahiere.`, `Usa el denominador común ${n(common).es} y resta.`),
+        L(`Simplify the final fraction.`, `Kürze das Ergebnis.`, `Simplifica la fracción final.`),
+      ],
+    )
+  }
   const den = knobNum(ctx, 'den', 8)
   const pool = densUpTo(den)
   const d1 = ctx.rng.pick(pool)
@@ -382,12 +488,26 @@ export function g5nfA(ctx: Ctx) {
   const a = n1 * (common / d1)
   const b = n2 * (common / d2)
   if (ctx.mode === 'mixed') {
+    if (ctx.rng.chance(0.5)) {
+      const w1 = ctx.rng.int(3, 6)
+      const w2 = ctx.rng.int(1, w1 - 2)
+      const total = (w1 * d1 + n1) * (common / d1) - (w2 * d2 + n2) * (common / d2)
+      return fractionQuestion(ctx, total, common, L(
+        `What is ${frac(w1, n1, d1)} − ${frac(w2, n2, d2)}?`,
+        `Wie viel ist ${frac(w1, n1, d1)} − ${frac(w2, n2, d2)}?`,
+        `¿Cuánto es ${frac(w1, n1, d1)} − ${frac(w2, n2, d2)}?`,
+      ), [
+        L(`A common denominator is ${n(common).en}.`, `Ein gemeinsamer Nenner ist ${n(common).de}.`, `Un denominador común es ${n(common).es}.`),
+        L(`Rewrite with the common denominator, borrow 1 whole if needed, subtract, and simplify.`, `Bringe auf den gemeinsamen Nenner, wandle bei Bedarf 1 Ganzes um, subtrahiere und kürze.`, `Lleva al denominador común, pide prestado 1 entero si hace falta, resta y simplifica.`),
+      ])
+    }
     const whole = ctx.rng.int(1, 3)
-    const total = (whole * d1 + n1) * (common / d1) + b
+    const w2 = ctx.rng.int(0, 2)
+    const total = (whole * d1 + n1) * (common / d1) + (w2 * d2 + n2) * (common / d2)
     return fractionQuestion(ctx, total, common, L(
-      `What is ${frac(whole, n1, d1)} + ${frac(0, n2, d2)}?`,
-      `Wie viel ist ${frac(whole, n1, d1)} + ${frac(0, n2, d2)}?`,
-      `¿Cuánto es ${frac(whole, n1, d1)} + ${frac(0, n2, d2)}?`,
+      `What is ${frac(whole, n1, d1)} + ${frac(w2, n2, d2)}?`,
+      `Wie viel ist ${frac(whole, n1, d1)} + ${frac(w2, n2, d2)}?`,
+      `¿Cuánto es ${frac(whole, n1, d1)} + ${frac(w2, n2, d2)}?`,
     ), [
       L(`A common denominator is ${n(common).en}.`, `Ein gemeinsamer Nenner ist ${n(common).de}.`, `Un denominador común es ${n(common).es}.`),
       L(`Rewrite each fraction, add, then simplify if needed.`, `Schreibe jeden Bruch um, addiere und kürze wenn nötig.`, `Reescribe cada fracción, suma y simplifica si hace falta.`),
@@ -456,6 +576,141 @@ export function g5nfB(ctx: Ctx) {
       L('Dividing by a fraction means multiplying by its reciprocal.', 'Durch einen Bruch teilen heißt mit seinem Kehrwert malnehmen.', 'Dividir entre una fracción es multiplicar por su recíproco.'),
       L(`${frac(0, 1, a)} × ${frac(0, b, 1)} = ${frac(0, b, a)}.`, `${frac(0, 1, a)} × ${frac(0, b, 1)} = ${frac(0, b, a)}.`, `${frac(0, 1, a)} × ${frac(0, b, 1)} = ${frac(0, b, a)}.`),
     ])
+  }
+  if (ctx.mode === 'asfrac') {
+    const specs = [
+      { small: 'g', big: 'kg', factor: 1000, parts: [100, 125, 200, 250, 300, 400, 500, 600, 750, 800] },
+      { small: 'm', big: 'km', factor: 1000, parts: [100, 200, 250, 400, 500, 600, 750, 800, 900] },
+      { small: 'cm', big: 'm', factor: 100, parts: [10, 20, 25, 30, 40, 50, 60, 75, 80] },
+      { small: 'ml', big: 'l', factor: 1000, parts: [100, 200, 250, 300, 400, 500, 600, 750, 800] },
+      { small: 'min', big: 'h', factor: 60, parts: [10, 12, 15, 20, 24, 30, 40, 45, 50] },
+      { small: 'ct', big: '€', factor: 100, parts: [10, 20, 25, 40, 50, 60, 75, 80] },
+    ]
+    const spec = ctx.rng.pick(specs)
+    const bigAmt = ctx.rng.pick([1, 1, 2])
+    const totalSmall = bigAmt * spec.factor
+    const part = ctx.rng.pick(spec.parts)
+    const g = gcdSafe(part, totalSmall)
+    return fractionQuestion(
+      ctx,
+      part / g,
+      totalSmall / g,
+      L(
+        `Write as a simplified fraction: ${n(part).en} ${spec.small} of ${n(bigAmt).en} ${spec.big}`,
+        `Gib als gekürzten Bruch an: ${n(part).de} ${spec.small} von ${n(bigAmt).de} ${spec.big}`,
+        `Escribe como fracción simplificada: ${n(part).es} ${spec.small} de ${n(bigAmt).es} ${spec.big}`,
+      ),
+      [
+        L(
+          `Convert to the same unit: ${n(bigAmt).en} ${spec.big} = ${n(totalSmall).en} ${spec.small}.`,
+          `Wandle in dieselbe Einheit um: ${n(bigAmt).de} ${spec.big} = ${n(totalSmall).de} ${spec.small}.`,
+          `Convierte a la misma unidad: ${n(bigAmt).es} ${spec.big} = ${n(totalSmall).es} ${spec.small}.`,
+        ),
+        L(
+          `Write ${frac(0, part, totalSmall)} and simplify by dividing by ${n(g).en}: ${frac(0, part / g, totalSmall / g)}.`,
+          `Schreibe ${frac(0, part, totalSmall)} und kürze mit ${n(g).de}: ${frac(0, part / g, totalSmall / g)}.`,
+          `Escribe ${frac(0, part, totalSmall)} y simplifica dividiendo entre ${n(g).es}: ${frac(0, part / g, totalSmall / g)}.`,
+        ),
+      ],
+    )
+  }
+  if (ctx.mode === 'word') {
+    const scenario = ctx.rng.int(0, 4)
+    const d1 = ctx.rng.pick([3, 4, 5, 6])
+    const n1 = ctx.rng.int(1, d1 - 1)
+    const d2 = ctx.rng.pick([2, 3, 4, 5])
+    const n2 = ctx.rng.int(1, d2 - 1)
+    const remParts1 = d1 - n1
+    const baseMult = ctx.rng.int(2, 6)
+    const total = d1 * d2 * baseMult
+    const first = (total / d1) * n1
+    const afterFirst = total - first
+    const second = (afterFirst / d2) * n2
+    const left = afterFirst - second
+    const name = ctx.rng.pick(['Juan', 'Sofia', 'Lukas', 'Mia', 'Diego'])
+    const stepList = (unit: string) => [
+      L(
+        `First part: ${frac(0, n1, d1)} of ${n(total).en} ${unit} = ${n(first).en} ${unit}. Remaining: ${n(total).en} − ${n(first).en} = ${n(afterFirst).en} ${unit}.`,
+        `Erster Teil: ${frac(0, n1, d1)} von ${n(total).de} ${unit} = ${n(first).de} ${unit}. Rest: ${n(total).de} − ${n(first).de} = ${n(afterFirst).de} ${unit}.`,
+        `Primera parte: ${frac(0, n1, d1)} de ${n(total).es} ${unit} = ${n(first).es} ${unit}. Resto: ${n(total).es} − ${n(first).es} = ${n(afterFirst).es} ${unit}.`,
+      ),
+      L(
+        `Second part: ${frac(0, n2, d2)} of ${n(afterFirst).en} ${unit} = ${n(second).en} ${unit}. Left over: ${n(afterFirst).en} − ${n(second).en} = ${n(left).en} ${unit}.`,
+        `Zweiter Teil: ${frac(0, n2, d2)} von ${n(afterFirst).de} ${unit} = ${n(second).de} ${unit}. Übrig: ${n(afterFirst).de} − ${n(second).de} = ${n(left).de} ${unit}.`,
+        `Segunda parte: ${frac(0, n2, d2)} de ${n(afterFirst).es} ${unit} = ${n(second).es} ${unit}. Quedan: ${n(afterFirst).es} − ${n(second).es} = ${n(left).es} ${unit}.`,
+      ),
+    ]
+    if (scenario === 0) {
+      return ask(
+        ctx,
+        L(
+          `${name} saved ${n(total).en} € and spends ${frac(0, n1, d1)} of it on headphones. Then ${name} spends ${frac(0, n2, d2)} of the remaining money on snacks. How many € are left at the end?`,
+          `${name} hat ${n(total).de} € gespart und gibt ${frac(0, n1, d1)} davon für Kopfhörer aus. Danach kauft ${name} für ${frac(0, n2, d2)} des restlichen Geldes Süßigkeiten. Wie viel € bleiben am Ende übrig?`,
+          `${name} ahorró ${n(total).es} € y gasta ${frac(0, n1, d1)} en audífonos. Luego gasta ${frac(0, n2, d2)} del dinero restante en dulces. ¿Cuántos € le quedan al final?`,
+        ),
+        { type: 'number' },
+        { kind: 'number', value: left },
+        stepList('€'),
+      )
+    }
+    if (scenario === 1) {
+      return ask(
+        ctx,
+        L(
+          `A cycling tour is ${n(total).en} km long. The group rides ${frac(0, n1, d1)} of the distance in the morning and ${frac(0, n2, d2)} of the remaining distance after lunch. How many km are still left?`,
+          `Eine Radtour ist ${n(total).de} km lang. Am Vormittag fährt die Gruppe ${frac(0, n1, d1)} der Strecke und am Nachmittag ${frac(0, n2, d2)} der restlichen Strecke. Wie viele km fehlen noch?`,
+          `Un recorrido en bicicleta mide ${n(total).es} km. Por la mañana el grupo recorre ${frac(0, n1, d1)} y por la tarde ${frac(0, n2, d2)} de lo que falta. ¿Cuántos km quedan todavía?`,
+        ),
+        { type: 'number' },
+        { kind: 'number', value: left },
+        stepList('km'),
+      )
+    }
+    if (scenario === 2) {
+      const mlTotal = total * 10
+      const mlFirst = first * 10
+      const mlAfter = afterFirst * 10
+      const mlSecond = second * 10
+      const mlLeft = left * 10
+      return ask(
+        ctx,
+        L(
+          `A pitcher holds ${n(mlTotal).en} ml of lemonade. ${name} pours ${frac(0, n1, d1)} of it for friends and later drinks ${frac(0, n2, d2)} of what is left. How many ml remain in the pitcher?`,
+          `Ein Krug enthält ${n(mlTotal).de} ml Limonade. ${name} schenkt ${frac(0, n1, d1)} davon aus und trinkt später ${frac(0, n2, d2)} vom Rest. Wie viele ml bleiben im Krug?`,
+          `Una jarra contiene ${n(mlTotal).es} ml de limonada. ${name} sirve ${frac(0, n1, d1)} y más tarde bebe ${frac(0, n2, d2)} del resto. ¿Cuántos ml quedan en la jarra?`,
+        ),
+        { type: 'number' },
+        { kind: 'number', value: mlLeft },
+        [
+          L(`${frac(0, n1, d1)} of ${n(mlTotal).en} ml = ${n(mlFirst).en} ml. Remaining: ${n(mlAfter).en} ml.`, `${frac(0, n1, d1)} von ${n(mlTotal).de} ml = ${n(mlFirst).de} ml. Rest: ${n(mlAfter).de} ml.`, `${frac(0, n1, d1)} de ${n(mlTotal).es} ml = ${n(mlFirst).es} ml. Resto: ${n(mlAfter).es} ml.`),
+          L(`${frac(0, n2, d2)} of ${n(mlAfter).en} ml = ${n(mlSecond).en} ml. Left: ${n(mlLeft).en} ml.`, `${frac(0, n2, d2)} von ${n(mlAfter).de} ml = ${n(mlSecond).de} ml. Übrig: ${n(mlLeft).de} ml.`, `${frac(0, n2, d2)} de ${n(mlAfter).es} ml = ${n(mlSecond).es} ml. Quedan: ${n(mlLeft).es} ml.`),
+        ],
+      )
+    }
+    if (scenario === 3) {
+      return ask(
+        ctx,
+        L(
+          `A book has ${n(total).en} pages. ${name} reads ${frac(0, n1, d1)} on Saturday and ${frac(0, n2, d2)} of the remaining pages on Sunday. How many pages are still unread?`,
+          `Ein Buch hat ${n(total).de} Seiten. ${name} liest am Samstag ${frac(0, n1, d1)} und am Sonntag ${frac(0, n2, d2)} der restlichen Seiten. Wie viele Seiten sind noch ungelesen?`,
+          `Un libro tiene ${n(total).es} páginas. ${name} lee ${frac(0, n1, d1)} el sábado y ${frac(0, n2, d2)} de las páginas restantes el domingo. ¿Cuántas páginas faltan por leer?`,
+        ),
+        { type: 'number' },
+        { kind: 'number', value: left },
+        stepList(remParts1 > 0 ? 'pages' : 'pages'),
+      )
+    }
+    return ask(
+      ctx,
+      L(
+        `A roll of ribbon is ${n(total).en} cm long. ${name} cuts off ${frac(0, n1, d1)} for a gift and ${frac(0, n2, d2)} of the rest for a card. How many cm of ribbon are left?`,
+        `Eine Rolle Geschenkband ist ${n(total).de} cm lang. ${name} schneidet ${frac(0, n1, d1)} für ein Geschenk ab und ${frac(0, n2, d2)} vom Rest für eine Karte. Wie viele cm Band bleiben übrig?`,
+        `Un rollo de cinta mide ${n(total).es} cm. ${name} corta ${frac(0, n1, d1)} para un regalo y ${frac(0, n2, d2)} del resto para una tarjeta. ¿Cuántos cm de cinta quedan?`,
+      ),
+      { type: 'number' },
+      { kind: 'number', value: left },
+      stepList('cm'),
+    )
   }
   if (ctx.mode === 'measure') {
     if (knobFlag(ctx, 'convert')) {
@@ -561,6 +816,168 @@ export function g5nfB(ctx: Ctx) {
 }
 
 export function g5mdA(ctx: Ctx) {
+  if (ctx.mode === 'decimal') {
+    const kind = ctx.rng.int(0, 4)
+    if (kind === 0) {
+      const m = ctx.rng.int(1, 18)
+      const cm = ctx.rng.pick([5, 8, 12, 25, 35, 40, 45, 60, 75, 84, 95])
+      const val = Number((m + cm / 100).toFixed(2))
+      return ask(
+        ctx,
+        L(
+          `Write in meters using decimal notation: ${n(m).en} m ${n(cm).en} cm`,
+          `Schreibe in Metern (Kommaschreibweise): ${n(m).de} m ${n(cm).de} cm`,
+          `Escribe en metros con decimales: ${n(m).es} m ${n(cm).es} cm`,
+        ),
+        { type: 'number' },
+        { kind: 'number', value: val },
+        [
+          L(`1 m = 100 cm, so ${n(cm).en} cm = ${n(cm / 100).en} m.`, `1 m = 100 cm, also ${n(cm).de} cm = ${n(cm / 100).de} m.`, `1 m = 100 cm, así que ${n(cm).es} cm = ${n(cm / 100).es} m.`),
+          L(`Together: ${n(val).en} m.`, `Zusammen: ${n(val).de} m.`, `En total: ${n(val).es} m.`),
+        ],
+      )
+    }
+    if (kind === 1) {
+      const g = ctx.rng.int(12, 95) * 50
+      const val = Number((g / 1000).toFixed(3))
+      return ask(
+        ctx,
+        L(
+          `Write in kilograms (decimal): ${n(g).en} g`,
+          `Schreibe in Kilogramm (Kommaschreibweise): ${n(g).de} g`,
+          `Escribe en kilogramos (decimal): ${n(g).es} g`,
+        ),
+        { type: 'number' },
+        { kind: 'number', value: val },
+        [
+          L(`1 kg = 1,000 g. Divide by 1,000.`, `1 kg = 1 000 g. Teile durch 1 000.`, `1 kg = 1 000 g. Divide entre 1 000.`),
+          L(`${n(g).en} g = ${n(val).en} kg.`, `${n(g).de} g = ${n(val).de} kg.`, `${n(g).es} g = ${n(val).es} kg.`),
+        ],
+      )
+    }
+    if (kind === 2) {
+      const eur = ctx.rng.int(1, 25)
+      const ct = ctx.rng.pick([5, 9, 15, 20, 35, 45, 50, 75, 80, 95])
+      const val = Number((eur + ct / 100).toFixed(2))
+      return ask(
+        ctx,
+        L(
+          `Write in euros (decimal): ${n(eur).en} € ${n(ct).en} ct`,
+          `Schreibe in Euro (Kommaschreibweise): ${n(eur).de} € ${n(ct).de} ct`,
+          `Escribe en euros (decimal): ${n(eur).es} € ${n(ct).es} ct`,
+        ),
+        { type: 'number' },
+        { kind: 'number', value: val },
+        [
+          L(`1 € = 100 ct. Write two decimal places for cents.`, `1 € = 100 ct. Schreibe zwei Nachkommastellen für die Cent.`, `1 € = 100 ct. Escribe dos decimales para los céntimos.`),
+          L(`Result: ${n(val).en} €.`, `Ergebnis: ${n(val).de} €.`, `Resultado: ${n(val).es} €.`),
+        ],
+      )
+    }
+    if (kind === 3) {
+      const m = ctx.rng.int(11, 85) * 100
+      const val = Number((m / 1000).toFixed(2))
+      return ask(
+        ctx,
+        L(
+          `Write in kilometers (decimal): ${n(m).en} m`,
+          `Schreibe in Kilometern (Kommaschreibweise): ${n(m).de} m`,
+          `Escribe en kilómetros (decimal): ${n(m).es} m`,
+        ),
+        { type: 'number' },
+        { kind: 'number', value: val },
+        [
+          L(`1 km = 1,000 m. Divide by 1,000.`, `1 km = 1 000 m. Teile durch 1 000.`, `1 km = 1 000 m. Divide entre 1 000.`),
+          L(`${n(m).en} m = ${n(val).en} km.`, `${n(m).de} m = ${n(val).de} km.`, `${n(m).es} m = ${n(val).es} km.`),
+        ],
+      )
+    }
+    const kg = ctx.rng.int(1, 12)
+    const g = ctx.rng.pick([50, 125, 250, 400, 500, 750, 800])
+    const val = Number((kg + g / 1000).toFixed(3))
+    return ask(
+      ctx,
+      L(
+        `Write in kilograms (decimal): ${n(kg).en} kg ${n(g).en} g`,
+        `Schreibe in Kilogramm (Kommaschreibweise): ${n(kg).de} kg ${n(g).de} g`,
+        `Escribe en kilogramos (decimal): ${n(kg).es} kg ${n(g).es} g`,
+      ),
+      { type: 'number' },
+      { kind: 'number', value: val },
+      [
+        L(`1 kg = 1,000 g.`, `1 kg = 1 000 g.`, `1 kg = 1 000 g.`),
+        L(`${n(kg).en} kg ${n(g).en} g = ${n(val).en} kg.`, `${n(kg).de} kg ${n(g).de} g = ${n(val).de} kg.`, `${n(kg).es} kg ${n(g).es} g = ${n(val).es} kg.`),
+      ],
+    )
+  }
+  if (ctx.mode === 'time') {
+    const kind = ctx.rng.int(0, 4)
+    if (kind === 0) {
+      const h = ctx.rng.int(2, 8)
+      return ask(
+        ctx,
+        L(`Convert to hours: ${n(h * 60).en} min`, `Rechne in die nächstgrößere Einheit (h) um: ${n(h * 60).de} min`, `Convierte a horas: ${n(h * 60).es} min`),
+        { type: 'number' },
+        { kind: 'number', value: h },
+        [
+          L(`60 min = 1 h. Divide ${n(h * 60).en} by 60.`, `60 min = 1 h. Teile ${n(h * 60).de} durch 60.`, `60 min = 1 h. Divide ${n(h * 60).es} entre 60.`),
+          L(`${n(h * 60).en} min = ${n(h).en} h.`, `${n(h * 60).de} min = ${n(h).de} h.`, `${n(h * 60).es} min = ${n(h).es} h.`),
+        ],
+      )
+    }
+    if (kind === 1) {
+      const mins = ctx.rng.int(2, 12) * 10
+      return ask(
+        ctx,
+        L(`Convert to the next smaller unit (seconds): ${n(mins).en} min`, `Rechne in die nächstkleinere Einheit (s) um: ${n(mins).de} min`, `Convierte a la unidad menor siguiente (s): ${n(mins).es} min`),
+        { type: 'number' },
+        { kind: 'number', value: mins * 60 },
+        [
+          L(`1 min = 60 s. Multiply by 60.`, `1 min = 60 s. Multipliziere mit 60.`, `1 min = 60 s. Multiplica por 60.`),
+          L(`${n(mins).en} × 60 = ${n(mins * 60).en} s.`, `${n(mins).de} × 60 = ${n(mins * 60).de} s.`, `${n(mins).es} × 60 = ${n(mins * 60).es} s.`),
+        ],
+      )
+    }
+    if (kind === 2) {
+      const h = ctx.rng.int(2, 6)
+      const m = ctx.rng.pick([10, 15, 20, 25, 30, 40, 45])
+      return ask(
+        ctx,
+        L(`Convert to minutes: ${n(h).en} h ${n(m).en} min`, `Rechne in Minuten um: ${n(h).de} h ${n(m).de} min`, `Convierte a minutos: ${n(h).es} h ${n(m).es} min`),
+        { type: 'number' },
+        { kind: 'number', value: h * 60 + m },
+        [
+          L(`${n(h).en} h = ${n(h * 60).en} min.`, `${n(h).de} h = ${n(h * 60).de} min.`, `${n(h).es} h = ${n(h * 60).es} min.`),
+          L(`${n(h * 60).en} + ${n(m).en} = ${n(h * 60 + m).en} min.`, `${n(h * 60).de} + ${n(m).de} = ${n(h * 60 + m).de} min.`, `${n(h * 60).es} + ${n(m).es} = ${n(h * 60 + m).es} min.`),
+        ],
+      )
+    }
+    if (kind === 3) {
+      const days = ctx.rng.int(2, 6)
+      return ask(
+        ctx,
+        L(`Convert to hours: ${n(days).en} days`, `Rechne in Stunden um: ${n(days).de} Tage`, `Convierte a horas: ${n(days).es} días`),
+        { type: 'number' },
+        { kind: 'number', value: days * 24 },
+        [
+          L(`1 day = 24 hours.`, `1 Tag = 24 Stunden.`, `1 día = 24 horas.`),
+          L(`${n(days).en} × 24 = ${n(days * 24).en} h.`, `${n(days).de} × 24 = ${n(days * 24).de} h.`, `${n(days).es} × 24 = ${n(days * 24).es} h.`),
+        ],
+      )
+    }
+    const eur = ctx.rng.int(2, 15)
+    const ct = ctx.rng.pick([5, 10, 25, 45, 50, 75, 90])
+    return ask(
+      ctx,
+      L(`Convert to cents: ${n(eur + ct / 100).en} €`, `Rechne in Cent um: ${n(eur + ct / 100).de} €`, `Convierte a céntimos: ${n(eur + ct / 100).es} €`),
+      { type: 'number' },
+      { kind: 'number', value: eur * 100 + ct },
+      [
+        L(`1 € = 100 ct. Multiply by 100.`, `1 € = 100 ct. Multipliziere mit 100.`, `1 € = 100 ct. Multiplica por 100.`),
+        L(`Result: ${n(eur * 100 + ct).en} ct.`, `Ergebnis: ${n(eur * 100 + ct).de} ct.`, `Resultado: ${n(eur * 100 + ct).es} ct.`),
+      ],
+    )
+  }
   if (ctx.mode === 'compound') {
     const meters = ctx.rng.int(1, Math.max(1, knobNum(ctx, 'max', 6)))
     const cm = ctx.rng.int(5, 90)

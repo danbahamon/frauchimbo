@@ -126,6 +126,12 @@ export type Stimulus =
     }
   | { type: 'scene'; tone: 'bay' | 'market' | 'sky' | 'kitchen' }
   | { type: 'pair-lists'; aTitle: Localized; bTitle: Localized; a: number[]; b: number[] }
+  | {
+      type: 'geo'
+      kind: 'line' | 'segment' | 'ray' | 'parallel' | 'perpendicular' | 'intersecting'
+      angle: number
+      labels: [string, string]
+    }
 
 export interface ChoiceOption {
   id: string

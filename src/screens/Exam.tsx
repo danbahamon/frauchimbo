@@ -572,6 +572,7 @@ function Runner() {
   hold.current = active
   const [mode, setMode] = useState<'focus' | 'map'>('focus')
   const [ask, setAsk] = useState(false)
+  const [confirmExit, setConfirmExit] = useState(false)
   useEffect(() => {
     const current = hold.current
     if (!current) return
@@ -679,6 +680,11 @@ function Runner() {
   const total = active.questions.length
   const pct = total ? Math.round((answered / total) * 100) : 0
   const skill = question ? getSkill(question.skillId) : undefined
+  const leaveTest = () => {
+    write(stamp)
+    setConfirmExit(false)
+    setRoute({ name: 'home' })
+  }
   const printNow = () => requestPrint('blank', {
     id: 'live',
     blueprint: active.blueprint,
@@ -706,12 +712,18 @@ function Runner() {
           <button type="button" data-on={mode === 'focus'} onClick={() => setMode('focus')}>{t(locale, 'test.focus')}</button>
           <button type="button" data-on={mode === 'map'} onClick={() => setMode('map')}>{t(locale, 'test.map')}</button>
         </div>
-        {teacher ? (
-          <div className="tool-row">
-            <button type="button" className="tool-btn" onClick={printNow}><Icon name="print" />{t(locale, 'test.print')}</button>
-            <button type="button" className="tool-btn" onClick={() => openShare(active.blueprint)}><Icon name="share" />{t(locale, 'test.share')}</button>
-          </div>
-        ) : null}
+        <div className="tool-row">
+          {teacher ? (
+            <>
+              <button type="button" className="tool-btn" onClick={printNow}><Icon name="print" />{t(locale, 'test.print')}</button>
+              <button type="button" className="tool-btn" onClick={() => openShare(active.blueprint)}><Icon name="share" />{t(locale, 'test.share')}</button>
+            </>
+          ) : null}
+          <button type="button" className="tool-btn runner-exit-btn" onClick={() => setConfirmExit(true)}>
+            <Icon name="home" size={16} />
+            {t(locale, 'test.exit.btn')}
+          </button>
+        </div>
       </div>
       {mode === 'map' ? (
         <div className="overview" style={{ marginTop: 12 }}>
@@ -759,13 +771,26 @@ function Runner() {
         <button type="button" className="primary warm" onClick={finish}><Icon name="check" />{t(locale, 'test.finish.button')}</button>
       </section>
       {ask ? (
-        <div className="modal-back">
-          <div className="modal">
+        <div className="modal-back" onClick={() => setAsk(false)}>
+          <div className="modal confirm-modal" onClick={(e) => e.stopPropagation()}>
             <Mascot mood="think" size={56} />
             <h2>{t(locale, 'test.confirm', { n: active.responses.filter((item) => item == null).length })}</h2>
-            <div className="row">
+            <div className="row" style={{ marginTop: 14 }}>
               <button type="button" className="ghost" onClick={() => setAsk(false)}>{t(locale, 'test.stay')}</button>
               <button type="button" className="primary" onClick={finish}>{t(locale, 'test.end')}</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {confirmExit ? (
+        <div className="modal-back" onClick={() => setConfirmExit(false)}>
+          <div className="modal confirm-modal" onClick={(e) => e.stopPropagation()}>
+            <Mascot mood="think" size={64} />
+            <h2>{t(locale, 'test.exit.title')}</h2>
+            <p className="muted">{t(locale, 'test.exit.body')}</p>
+            <div className="row" style={{ marginTop: 16 }}>
+              <button type="button" className="ghost" onClick={() => setConfirmExit(false)}>{t(locale, 'test.stay')}</button>
+              <button type="button" className="primary" onClick={leaveTest}>{t(locale, 'test.exit.confirm')}</button>
             </div>
           </div>
         </div>

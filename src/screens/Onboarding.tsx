@@ -3,11 +3,12 @@ import type { Locale } from '../lib/types'
 import { t } from '../lib/i18n'
 import { useStore } from '../state'
 import { Mascot } from '../components/Mascot'
+import { FlagIcon } from '../components/Icon'
 
 const LANGS: { id: Locale; flag: string; label: string }[] = [
   { id: 'de', flag: '🇩🇪', label: 'Deutsch' },
   { id: 'es', flag: '🇪🇸', label: 'Español' },
-  { id: 'en', flag: '🇬🇧', label: 'English' },
+  { id: 'en', flag: '🇺🇸', label: 'English' },
 ]
 
 export function Onboarding() {
@@ -53,7 +54,9 @@ export function Onboarding() {
             data-on={lang === item.id}
             onClick={() => setLang(item.id)}
           >
-            <span className="flag-emoji" aria-hidden="true">{item.flag}</span>
+            <span className="flag-emoji" aria-hidden="true">
+              <FlagIcon locale={item.id} size={34} />
+            </span>
             <b>{item.label}</b>
           </button>
         ))}

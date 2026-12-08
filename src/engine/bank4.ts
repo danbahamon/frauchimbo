@@ -283,6 +283,81 @@ export function roundPhrase(place: number): Localized {
 }
 
 export function g4nbtA(ctx: Ctx) {
+  if (ctx.mode === 'line') {
+    const scales = [
+      { min: 0, step: 100 },
+      { min: 0, step: 1000 },
+      { min: 0, step: 10000 },
+      { min: 0, step: 100000 },
+      { min: ctx.rng.int(1, 8) * 10000, step: 1000 },
+      { min: ctx.rng.int(1, 8) * 100000, step: 10000 },
+    ]
+    const sc = ctx.rng.pick(scales)
+    const min = sc.min
+    const step = sc.step
+    const max = min + step * 10
+    const tick = ctx.rng.int(1, 9)
+    const target = min + tick * step
+    if (ctx.rng.chance(0.5)) {
+      return ask(
+        ctx,
+        L(
+          `Place ${n(target).en} on the number line.`,
+          `Markiere ${n(target).de} auf dem Zahlenstrahl.`,
+          `Ubica ${n(target).es} en la recta numérica.`,
+        ),
+        { type: 'numberline', min, max, step },
+        { kind: 'number', value: target },
+        [
+          L(
+            `The line runs from ${n(min).en} to ${n(max).en} in 10 equal steps of ${n(step).en}.`,
+            `Der Zahlenstrahl reicht von ${n(min).de} bis ${n(max).de} in 10 gleichen Schritten zu je ${n(step).de}.`,
+            `La recta va de ${n(min).es} a ${n(max).es} en 10 pasos iguales de ${n(step).es}.`,
+          ),
+          L(
+            `Count ${n(tick).en} steps from ${n(min).en} to reach ${n(target).en}.`,
+            `Zähle ${n(tick).de} Schritte ab ${n(min).de}, um zu ${n(target).de} zu gelangen.`,
+            `Cuenta ${n(tick).es} pasos desde ${n(min).es} para llegar a ${n(target).es}.`,
+          ),
+        ],
+      )
+    }
+    const mid = min + 5 * step
+    return ask(
+      ctx,
+      L(
+        `Which number is marked with ? on the number line?`,
+        `Welche Zahl ist mit ? auf dem Zahlenstrahl markiert?`,
+        `¿Qué número está marcado con ? en la recta numérica?`,
+      ),
+      { type: 'number' },
+      { kind: 'number', value: target },
+      [
+        L(
+          `Each small tick is worth ${n(step).en}.`,
+          `Jeder kleine Strich entspricht ${n(step).de}.`,
+          `Cada marca pequeña vale ${n(step).es}.`,
+        ),
+        L(
+          `${n(min).en} + ${n(tick).en} × ${n(step).en} = ${n(target).en}.`,
+          `${n(min).de} + ${n(tick).de} × ${n(step).de} = ${n(target).de}.`,
+          `${n(min).es} + ${n(tick).es} × ${n(step).es} = ${n(target).es}.`,
+        ),
+      ],
+      {
+        type: 'numberline',
+        min,
+        max,
+        step,
+        marks: [
+          { at: min, label: n(min).de },
+          { at: mid, label: n(mid).de },
+          { at: max, label: n(max).de },
+        ],
+        point: target,
+      },
+    )
+  }
   // The number has `count` places: 4 reaches the thousands, 15 reaches the hundred trillions.
   const count = Math.min(PLACE_LONG.length, Math.max(4, knobNum(ctx, 'digits', 5)))
   const digits = Array.from({ length: count }, (_, index) => ctx.rng.int(index === 0 ? 1 : 0, 9))
@@ -948,6 +1023,59 @@ export function g4mdC(ctx: Ctx) {
 }
 
 export function g4g(ctx: Ctx) {
+  if (ctx.mode === 'lines') {
+    const angle = ctx.rng.pick([-28, -18, -10, 0, 12, 22, 32])
+    if (ctx.rng.chance(0.5)) {
+      const labels = ctx.rng.pick<[string, string]>([['A', 'B'], ['C', 'D'], ['P', 'Q'], ['M', 'N']])
+      const kind = ctx.rng.pick<'line' | 'segment' | 'ray'>(['line', 'segment', 'ray'])
+      const opts = {
+        line: L('Line (Gerade)', 'Gerade', 'Recta'),
+        segment: L('Line segment (Strecke)', 'Strecke', 'Segmento'),
+        ray: L('Ray (Strahl / Halbgerade)', 'Strahl (Halbgerade)', 'Rayo (semirrecta)'),
+      }
+      const wrongs = (['line', 'segment', 'ray'] as const).filter((k) => k !== kind).map((k) => opts[k])
+      const pack = textChoice(opts[kind], wrongs, ctx.rng)
+      const explain = {
+        line: L('A line continues infinitely in both directions (no endpoints).', 'Eine Gerade hat weder Anfangs- noch Endpunkt und geht in beide Richtungen unendlich weiter.', 'Una recta continúa sin fin en ambas direcciones (sin extremos).'),
+        segment: L('A line segment has two clear endpoints and a measurable length.', 'Eine Strecke hat genau zwei Endpunkte und eine messbare Länge.', 'Un segmento tiene dos extremos definidos y una longitud medible.'),
+        ray: L('A ray starts at one endpoint and continues infinitely in one direction.', 'Ein Strahl hat einen Anfangspunkt und geht in eine Richtung unendlich weiter.', 'Un rayo empieza en un extremo y continúa sin fin en una dirección.'),
+      }
+      return ask(
+        ctx,
+        L('What geometric object is shown?', 'Welches geometrische Objekt ist hier dargestellt?', '¿Qué objeto geométrico se muestra?'),
+        { type: 'choice', options: pack.options },
+        pack.answer,
+        [explain[kind]],
+        { type: 'geo', kind, angle, labels },
+      )
+    }
+    const labels = ctx.rng.pick<[string, string]>([['g', 'h'], ['a', 'b'], ['k', 'm'], ['r', 's']])
+    const kind = ctx.rng.pick<'parallel' | 'perpendicular' | 'intersecting'>(['parallel', 'perpendicular', 'intersecting'])
+    const opts = {
+      parallel: L('Parallel (g ∥ h)', 'Parallel (∥)', 'Paralelas (∥)'),
+      perpendicular: L('Perpendicular (90°, ⊥)', 'Senkrecht (90°, ⊥)', 'Perpendiculares (90°, ⊥)'),
+      intersecting: L('Intersecting, not perpendicular', 'Schneidend, aber nicht senkrecht', 'Secantes, no perpendiculares'),
+    }
+    const wrongs = (['parallel', 'perpendicular', 'intersecting'] as const).filter((k) => k !== kind).map((k) => opts[k])
+    const pack = textChoice(opts[kind], wrongs, ctx.rng)
+    const explain = {
+      parallel: L('Parallel lines always keep the same distance and never meet.', 'Parallele Geraden haben überall denselben Abstand und schneiden sich nie.', 'Las rectas paralelas mantienen siempre la misma distancia y nunca se cruzan.'),
+      perpendicular: L('Perpendicular lines meet at a right angle (90°).', 'Senkrechte Geraden schneiden sich im rechten Winkel (90°).', 'Las rectas perpendiculares se cruzan formando un ángulo recto (90°).'),
+      intersecting: L('These lines cross, but not at a 90° right angle.', 'Diese Geraden schneiden sich, aber nicht im 90°-Winkel.', 'Estas rectas se cruzan, pero no en un ángulo recto de 90°.'),
+    }
+    return ask(
+      ctx,
+      L(
+        `How are lines ${labels[0]} and ${labels[1]} positioned relative to each other?`,
+        `Wie liegen die Geraden ${labels[0]} und ${labels[1]} zueinander?`,
+        `¿Cómo están ubicadas las rectas ${labels[0]} y ${labels[1]} entre sí?`,
+      ),
+      { type: 'choice', options: pack.options },
+      pack.answer,
+      [explain[kind]],
+      { type: 'geo', kind, angle, labels },
+    )
+  }
   if (ctx.mode === 'parallel') {
     const sides = Math.min(6, Math.max(3, knobNum(ctx, 'sides', 4)))
     const copies = Math.max(1, knobNum(ctx, 'qty', 1))

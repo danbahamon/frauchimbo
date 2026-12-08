@@ -225,15 +225,48 @@ export function StimulusView({ stimulus, locale }: { stimulus?: Stimulus; locale
     )
   }
   if (stimulus.type === 'numberline') {
+    const span = Math.max(1, stimulus.max - stimulus.min)
+    const ticks: number[] = []
+    if (stimulus.step > 0) {
+      const count = Math.round(span / stimulus.step)
+      if (count <= 20) {
+        for (let i = 0; i <= count; i++) ticks.push(stimulus.min + i * stimulus.step)
+      }
+    }
+    const px = stimulus.point != null ? 24 + ((stimulus.point - stimulus.min) / span) * 272 : null
     return (
       <div className="figure">
-        <svg viewBox="0 0 320 70" width="100%">
-          <line x1="20" y1="36" x2="300" y2="36" stroke="#1c1712" strokeWidth="3" />
-          {stimulus.marks.map((mark) => {
-            const x = 20 + ((mark.at - stimulus.min) / (stimulus.max - stimulus.min)) * 280
-            return <g key={mark.label}><line x1={x} y1="28" x2={x} y2="44" stroke="#1c1712" /><text x={x} y="60" textAnchor="middle" fontSize="11">{mark.label}</text></g>
+        <svg viewBox="0 0 320 82" width="100%">
+          <line x1="20" y1="48" x2="302" y2="48" stroke="#1c1712" strokeWidth="2.5" />
+          <polygon points="304,48 296,43 296,53" fill="#1c1712" />
+          {ticks.map((v) => {
+            const x = 24 + ((v - stimulus.min) / span) * 272
+            return <line key={`t-${v}`} x1={x} y1="42" x2={x} y2="54" stroke="#8a7e72" strokeWidth="1.2" />
           })}
+          {stimulus.marks.map((mark) => {
+            const x = 24 + ((mark.at - stimulus.min) / span) * 272
+            return (
+              <g key={`${mark.at}-${mark.label}`}>
+                <line x1={x} y1="38" x2={x} y2="58" stroke="#1c1712" strokeWidth="2" />
+                <text x={x} y="74" textAnchor="middle" fontSize="11" fill="#1c1712">{mark.label}</text>
+              </g>
+            )
+          })}
+          {px != null ? (
+            <g>
+              <line x1={px} y1="22" x2={px} y2="42" stroke="#0d7a67" strokeWidth="2" />
+              <circle cx={px} cy="48" r="6" fill="#0d7a67" stroke="#fff" strokeWidth="2" />
+              <text x={px} y="16" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0d7a67">?</text>
+            </g>
+          ) : null}
         </svg>
+      </div>
+    )
+  }
+  if (stimulus.type === 'geo') {
+    return (
+      <div className="figure" style={{ textAlign: 'center' }}>
+        <GeoFig kind={stimulus.kind} angle={stimulus.angle} labels={stimulus.labels} />
       </div>
     )
   }
@@ -276,6 +309,74 @@ function CoordFig({ xMin, xMax, yMin, yMax, points }: Extract<Stimulus, { type: 
         {points.map((point, index) => <circle key={index} cx={sx(point.x)} cy={sy(point.y)} r="6" fill="#e25b45" />)}
       </svg>
     </div>
+  )
+}
+
+function GeoFig({ kind, angle, labels }: Omit<Extract<Stimulus, { type: 'geo' }>, 'type'>) {
+  const cx = 140
+  const cy = 75
+  const [a, b] = labels
+  return (
+    <svg viewBox="0 0 280 150" width="100%" style={{ maxWidth: 320 }}>
+      <g transform={`rotate(${angle} ${cx} ${cy})`}>
+        {kind === 'segment' ? (
+          <>
+            <line x1="65" y1={cy} x2="215" y2={cy} stroke="#0d7a67" strokeWidth="3.5" strokeLinecap="round" />
+            <circle cx="65" cy={cy} r="5.5" fill="#1c1712" />
+            <circle cx="215" cy={cy} r="5.5" fill="#1c1712" />
+            <text x="65" y={cy - 14} textAnchor="middle" fontSize="14" fontWeight="700" fill="#1c1712">{a}</text>
+            <text x="215" y={cy - 14} textAnchor="middle" fontSize="14" fontWeight="700" fill="#1c1712">{b}</text>
+          </>
+        ) : null}
+        {kind === 'ray' ? (
+          <>
+            <line x1="60" y1={cy} x2="245" y2={cy} stroke="#0d7a67" strokeWidth="3.5" />
+            <polygon points="252,75 240,68 240,82" fill="#0d7a67" />
+            <circle cx="60" cy={cy} r="5.5" fill="#1c1712" />
+            <circle cx="170" cy={cy} r="4" fill="#1c1712" />
+            <text x="60" y={cy - 14} textAnchor="middle" fontSize="14" fontWeight="700" fill="#1c1712">{a}</text>
+            <text x="170" y={cy - 14} textAnchor="middle" fontSize="14" fontWeight="700" fill="#1c1712">{b}</text>
+          </>
+        ) : null}
+        {kind === 'line' ? (
+          <>
+            <line x1="35" y1={cy} x2="245" y2={cy} stroke="#0d7a67" strokeWidth="3.5" />
+            <polygon points="28,75 40,68 40,82" fill="#0d7a67" />
+            <polygon points="252,75 240,68 240,82" fill="#0d7a67" />
+            <circle cx="95" cy={cy} r="4" fill="#1c1712" />
+            <circle cx="185" cy={cy} r="4" fill="#1c1712" />
+            <text x="95" y={cy - 14} textAnchor="middle" fontSize="14" fontWeight="700" fill="#1c1712">{a}</text>
+            <text x="185" y={cy - 14} textAnchor="middle" fontSize="14" fontWeight="700" fill="#1c1712">{b}</text>
+          </>
+        ) : null}
+        {kind === 'parallel' ? (
+          <>
+            <line x1="40" y1={cy - 22} x2="240" y2={cy - 22} stroke="#0d7a67" strokeWidth="3.2" />
+            <line x1="40" y1={cy + 22} x2="240" y2={cy + 22} stroke="#e25b45" strokeWidth="3.2" />
+            <text x="50" y={cy - 30} fontSize="14" fontWeight="700" fill="#0d7a67">{a}</text>
+            <text x="50" y={cy + 40} fontSize="14" fontWeight="700" fill="#e25b45">{b}</text>
+          </>
+        ) : null}
+        {kind === 'perpendicular' ? (
+          <>
+            <line x1="45" y1={cy} x2="235" y2={cy} stroke="#0d7a67" strokeWidth="3.2" />
+            <line x1={cx} y1="18" x2={cx} y2="132" stroke="#e25b45" strokeWidth="3.2" />
+            <path d={`M ${cx} ${cy - 16} L ${cx + 16} ${cy - 16} L ${cx + 16} ${cy}`} fill="none" stroke="#1c1712" strokeWidth="2" />
+            <circle cx={cx + 8} cy={cy - 8} r="1.8" fill="#1c1712" />
+            <text x="54" y={cy - 10} fontSize="14" fontWeight="700" fill="#0d7a67">{a}</text>
+            <text x={cx + 12} y="30" fontSize="14" fontWeight="700" fill="#e25b45">{b}</text>
+          </>
+        ) : null}
+        {kind === 'intersecting' ? (
+          <>
+            <line x1="45" y1={cy} x2="235" y2={cy} stroke="#0d7a67" strokeWidth="3.2" />
+            <line x1="88" y1="22" x2="192" y2="128" stroke="#e25b45" strokeWidth="3.2" />
+            <text x="54" y={cy - 10} fontSize="14" fontWeight="700" fill="#0d7a67">{a}</text>
+            <text x="195" y="122" fontSize="14" fontWeight="700" fill="#e25b45">{b}</text>
+          </>
+        ) : null}
+      </g>
+    </svg>
   )
 }
 
