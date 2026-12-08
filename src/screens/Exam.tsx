@@ -982,7 +982,9 @@ function Summary() {
 }
 
 function Shared() {
-  const { locale, data, setRoute, setActive, flash } = useStore()
+  const { locale, data, setRoute, setActive, requestMultiPrint, flash } = useStore()
+  const [versions, setVersions] = useState(1)
+  const [withKey, setWithKey] = useState(true)
   const route = data.route
   if (route.name !== 'shared') return null
   const blueprint = route.blueprint
@@ -996,12 +998,72 @@ function Shared() {
       flash(t(locale, 'shared.bad'))
     }
   }
+  const printPdf = () => {
+    try {
+      const records: TestRecord[] = Array.from({ length: versions }, (_, idx) => {
+        const questions = generateTest(blueprint.items).slice(0, CAP)
+        const now = Date.now()
+        return {
+          id: `pdf-${idx}-${now}`,
+          blueprint,
+          questions,
+          responses: questions.map(() => null),
+          times: questions.map(() => 0),
+          correct: questions.map(() => false),
+          startedAt: now,
+          finishedAt: now,
+          investigate: null,
+        }
+      })
+      requestMultiPrint(records, withKey)
+    } catch {
+      flash(t(locale, 'shared.bad'))
+    }
+  }
+  const pdfTitle = locale === 'de' ? 'PDF-Versionen drucken' : locale === 'es' ? 'Imprimir versiones en PDF' : 'Print PDF versions'
+  const pdfNote =
+    locale === 'de'
+      ? 'Jede Version hat neue Zahlen im exakten Klassenarbeit-Format.'
+      : locale === 'es'
+        ? 'Cada versión tiene números nuevos con el formato exacto del examen.'
+        : 'Each version gets fresh numbers in the exact Klassenarbeit layout.'
+  const keyLabel = locale === 'de' ? 'Mit Lösungsblatt' : locale === 'es' ? 'Incluir hoja de respuestas' : 'Include answer key'
+  const printBtn =
+    locale === 'de'
+      ? `PDF erstellen (${versions} ${versions === 1 ? 'Version' : 'Versionen'})`
+      : locale === 'es'
+        ? `Generar PDF (${versions} ${versions === 1 ? 'versión' : 'versiones'})`
+        : `Generate PDF (${versions} ${versions === 1 ? 'version' : 'versions'})`
   return (
     <div>
       <Mascot mood="joy" size={80} />
       <p className="kicker">{t(locale, 'shared.title')}</p>
       <h1>{tx(locale, blueprint.title) || t(locale, 'home.test')}</h1>
       <p className="muted">{t(locale, 'share.note')}</p>
+      <div className="row" style={{ marginTop: 14, marginBottom: 16 }}>
+        <button type="button" className="primary" onClick={start}>{t(locale, 'shared.start')}</button>
+        <button type="button" className="ghost" onClick={() => { if (location.hash.startsWith('#t=')) history.replaceState(null, '', location.pathname + location.search); setRoute({ name: 'home' }) }}>{t(locale, 'shared.later')}</button>
+      </div>
+      <article className="card pad" style={{ marginBottom: 16 }}>
+        <b>{pdfTitle}</b>
+        <p className="fine" style={{ marginTop: 4 }}>{pdfNote}</p>
+        <div className="row" style={{ marginTop: 10, alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <div className="segment">
+            {[1, 2, 3, 4].map((count) => (
+              <button key={count} type="button" data-on={versions === count} onClick={() => setVersions(count)}>{count}</button>
+            ))}
+          </div>
+          {blueprint.layout === 'ka2-6' ? (
+            <label className="fine" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+              <input type="checkbox" checked={withKey} onChange={(e) => setWithKey(e.target.checked)} />
+              {keyLabel}
+            </label>
+          ) : null}
+          <button type="button" className="tool-btn" onClick={printPdf}>
+            <Icon name="print" />{printBtn}
+          </button>
+        </div>
+      </article>
       <div className="list">
         {blueprint.items.map((item, index) => {
           const skill = getSkill(item.skillId)
@@ -1013,10 +1075,6 @@ function Shared() {
             </article>
           )
         })}
-      </div>
-      <div className="row" style={{ marginTop: 14 }}>
-        <button type="button" className="primary" onClick={start}>{t(locale, 'shared.start')}</button>
-        <button type="button" className="ghost" onClick={() => { if (location.hash.startsWith('#t=')) history.replaceState(null, '', location.pathname + location.search); setRoute({ name: 'home' }) }}>{t(locale, 'shared.later')}</button>
       </div>
     </div>
   )

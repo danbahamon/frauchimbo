@@ -7,6 +7,60 @@ export function g6rp(ctx: Ctx) {
   const top = knobNum(ctx, 'max', 8)
   const a = ctx.rng.int(2, Math.max(2, top - 2))
   const b = ctx.rng.int(2, Math.max(2, top))
+  if (ctx.mode === 'odds') {
+    const pairs = [
+      { p1: 1, q1: 4, p2: 2, q2: 7, s1: 180, s2: 60 },   // 180/720 vs 120/420
+      { p1: 1, q1: 4, p2: 3, q2: 10, s1: 150, s2: 40 },  // 150/600 vs 120/400
+      { p1: 1, q1: 5, p2: 1, q2: 4, s1: 200, s2: 150 },  // 200/1000 vs 150/600
+      { p1: 2, q1: 9, p2: 1, q2: 4, s1: 90, s2: 120 },   // 180/810 vs 120/480
+      { p1: 1, q1: 4, p2: 1, q2: 3, s1: 160, s2: 120 },  // 160/640 vs 120/360
+      { p1: 1, q1: 5, p2: 2, q2: 7, s1: 180, s2: 60 },   // 180/900 vs 120/420
+      { p1: 3, q1: 10, p2: 1, q2: 3, s1: 60, s2: 150 },  // 180/600 vs 150/450
+      { p1: 1, q1: 4, p2: 3, q2: 10, s1: 240, s2: 60 },  // 240/960 vs 180/600
+    ]
+    const pick = ctx.rng.pick(pairs)
+    const winsA = pick.p1 * pick.s1
+    const totalA = pick.q1 * pick.s1
+    const winsB = pick.p2 * pick.s2
+    const totalB = pick.q2 * pick.s2
+    const [classA, classB] = ctx.rng.pick([['6a', '6d'], ['6b', '6c'], ['6a', '6c'], ['6b', '6d']])
+    const speaker = ctx.rng.pick(['Karin', 'Lukas', 'Mia', 'Jonas'])
+    const common = lcm(pick.q1, pick.q2)
+    const c1 = pick.p1 * (common / pick.q1)
+    const c2 = pick.p2 * (common / pick.q2)
+    const pack = textChoice(
+      L(`Class ${classB}`, `Klasse ${classB}`, `Clase ${classB}`),
+      [
+        L(`Class ${classA}`, `Klasse ${classA}`, `Clase ${classA}`),
+        L('Both have the same chance', 'Beide haben dieselbe Gewinnchance', 'Ambas tienen la misma probabilidad'),
+      ],
+      ctx.rng,
+    )
+    return ask(
+      ctx,
+      L(
+        `At the school Christmas bazaar, two sixth-grade classes sell raffle tickets. Class ${classA} advertises ${n(winsA).en} prizes out of ${n(totalA).en} tickets. Class ${classB} advertises ${n(winsB).en} prizes out of ${n(totalB).en} tickets. ${speaker} says: “Buy from Class ${classA}, because they have more prizes.” Which class actually has the better chance of winning?`,
+        `Auf dem Weihnachtsbazar der Schule verkaufen zwei sechste Klassen Lose. Klasse ${classA}: ${n(winsA).de} Gewinne bei ${n(totalA).de} Losen. Klasse ${classB}: ${n(winsB).de} Gewinne bei ${n(totalB).de} Losen. ${speaker} sagt: „Du musst bei der Klasse ${classA} kaufen, weil die mehr Gewinne haben.“ Bei welcher Klasse hat man die besseren Gewinnchancen?`,
+        `En el bazar escolar, dos clases de sexto venden boletos de rifa. Clase ${classA}: ${n(winsA).es} premios en ${n(totalA).es} boletos. Clase ${classB}: ${n(winsB).es} premios en ${n(totalB).es} boletos. ${speaker} dice: “Compra en la clase ${classA} porque tiene más premios”. ¿Qué clase tiene mejor probabilidad de ganar?`,
+      ),
+      { type: 'choice', options: pack.options },
+      pack.answer,
+      [
+        L(
+          `Reduce both fractions: Class ${classA} has ${frac(0, winsA, totalA)} = ${frac(0, pick.p1, pick.q1)}, and Class ${classB} has ${frac(0, winsB, totalB)} = ${frac(0, pick.p2, pick.q2)}.`,
+          `Kürze beide Brüche: Klasse ${classA} hat ${frac(0, winsA, totalA)} = ${frac(0, pick.p1, pick.q1)} und Klasse ${classB} hat ${frac(0, winsB, totalB)} = ${frac(0, pick.p2, pick.q2)}.`,
+          `Simplifica ambas fracciones: Clase ${classA} tiene ${frac(0, winsA, totalA)} = ${frac(0, pick.p1, pick.q1)} y Clase ${classB} tiene ${frac(0, winsB, totalB)} = ${frac(0, pick.p2, pick.q2)}.`,
+        ),
+        L(
+          `With common denominator ${n(common).en}: ${frac(0, c2, common)} > ${frac(0, c1, common)}, so Class ${classB} has the better chance.`,
+          `Mit gemeinsamem Nenner ${n(common).de}: ${frac(0, c2, common)} > ${frac(0, c1, common)}. Also hat Klasse ${classB} die besseren Gewinnchancen.`,
+          `Con denominador común ${n(common).es}: ${frac(0, c2, common)} > ${frac(0, c1, common)}, así que la Clase ${classB} tiene mejor probabilidad.`,
+        ),
+      ],
+      undefined,
+      { kind: 'ka-odds', classA, winsA, totalA, classB, winsB, totalB, speaker, favoredClass: classA },
+    )
+  }
   if (ctx.mode === 'build') {
     return ask(ctx, L(`Build a ratio equal to ${n(a).en}:${n(b).en}.`, `Baue ein Verhältnis gleich ${n(a).de}:${n(b).de}.`, `Arma una razón igual a ${n(a).es}:${n(b).es}.`), { type: 'ratio', max: Math.max(24, top * 3) }, { kind: 'ratio', a, b }, [
       L('Multiply both parts by the same number.', 'Multipliziere beide Teile mit derselben Zahl.', 'Multiplica ambas partes por el mismo número.'),
@@ -119,6 +173,76 @@ export function g6nsB(ctx: Ctx) {
 export function g6nsC(ctx: Ctx) {
   // The largest distance from zero any number in this set can reach.
   const span = knobNum(ctx, 'span', 5)
+  if (ctx.mode === 'expr') {
+    const cap = Math.max(3, Math.min(12, span))
+    const a = ctx.rng.int(2, Math.min(9, cap))
+    const b = ctx.rng.int(2, Math.min(7, cap))
+    const c = ctx.rng.int(2, Math.min(6, cap))
+    const d = ctx.rng.int(2, Math.min(5, cap))
+    const e = ctx.rng.int(3, Math.min(15, cap + 4))
+    const variant = ctx.rng.int(0, 2)
+    let inside = 0
+    let prod = 0
+    let value = 0
+    let text = ''
+    let pieces: Array<{ t: 'v'; value: number } | { t: 'op'; v: string }> = []
+    let steps: ReturnType<typeof L>[] = []
+    if (variant === 0) {
+      // (-a - b · c) · d + e
+      inside = -a - b * c
+      prod = inside * d
+      value = prod + e
+      text = `(−${a} − ${b} · ${c}) · ${d} + ${e}`
+      pieces = [
+        { t: 'op', v: '(' }, { t: 'v', value: -a }, { t: 'op', v: '−' }, { t: 'v', value: b }, { t: 'op', v: '·' }, { t: 'v', value: c },
+        { t: 'op', v: ')' }, { t: 'op', v: '·' }, { t: 'v', value: d }, { t: 'op', v: '+' }, { t: 'v', value: e },
+      ]
+      steps = [
+        L(`Multiply inside the parentheses first: ${b} · ${c} = ${b * c}.`, `Punkt vor Strich in der Klammer: ${b} · ${c} = ${b * c}.`, `Primero multiplica dentro del paréntesis: ${b} · ${c} = ${b * c}.`),
+        L(`Finish the parentheses: −${a} − ${b * c} = ${n(inside).en}.`, `Klammer ausrechnen: −${a} − ${b * c} = ${n(inside).de}.`, `Calcula el paréntesis: −${a} − ${b * c} = ${n(inside).es}.`),
+        L(`Multiply, then add: ${n(inside).en} · ${d} + ${e} = ${n(prod).en} + ${e} = ${n(value).en}.`, `Erst multiplizieren, dann addieren: ${n(inside).de} · ${d} + ${e} = ${n(prod).de} + ${e} = ${n(value).de}.`, `Multiplica y luego suma: ${n(inside).es} · ${d} + ${e} = ${n(prod).es} + ${e} = ${n(value).es}.`),
+      ]
+    } else if (variant === 1) {
+      // (-a + b · c) · d - e
+      inside = -a + b * c
+      prod = inside * d
+      value = prod - e
+      text = `(−${a} + ${b} · ${c}) · ${d} − ${e}`
+      pieces = [
+        { t: 'op', v: '(' }, { t: 'v', value: -a }, { t: 'op', v: '+' }, { t: 'v', value: b }, { t: 'op', v: '·' }, { t: 'v', value: c },
+        { t: 'op', v: ')' }, { t: 'op', v: '·' }, { t: 'v', value: d }, { t: 'op', v: '−' }, { t: 'v', value: e },
+      ]
+      steps = [
+        L(`Multiply inside the parentheses first: ${b} · ${c} = ${b * c}.`, `Punkt vor Strich in der Klammer: ${b} · ${c} = ${b * c}.`, `Primero multiplica dentro del paréntesis: ${b} · ${c} = ${b * c}.`),
+        L(`Finish the parentheses: −${a} + ${b * c} = ${n(inside).en}.`, `Klammer ausrechnen: −${a} + ${b * c} = ${n(inside).de}.`, `Calcula el paréntesis: −${a} + ${b * c} = ${n(inside).es}.`),
+        L(`Multiply, then subtract: ${n(inside).en} · ${d} − ${e} = ${n(prod).en} − ${e} = ${n(value).en}.`, `Erst multiplizieren, dann subtrahieren: ${n(inside).de} · ${d} − ${e} = ${n(prod).de} − ${e} = ${n(value).de}.`, `Multiplica y luego resta: ${n(inside).es} · ${d} − ${e} = ${n(prod).es} − ${e} = ${n(value).es}.`),
+      ]
+    } else {
+      // (a - b · c) · d + e
+      inside = a - b * c
+      prod = inside * d
+      value = prod + e
+      text = `(${a} − ${b} · ${c}) · ${d} + ${e}`
+      pieces = [
+        { t: 'op', v: '(' }, { t: 'v', value: a }, { t: 'op', v: '−' }, { t: 'v', value: b }, { t: 'op', v: '·' }, { t: 'v', value: c },
+        { t: 'op', v: ')' }, { t: 'op', v: '·' }, { t: 'v', value: d }, { t: 'op', v: '+' }, { t: 'v', value: e },
+      ]
+      steps = [
+        L(`Multiply inside the parentheses first: ${b} · ${c} = ${b * c}.`, `Punkt vor Strich in der Klammer: ${b} · ${c} = ${b * c}.`, `Primero multiplica dentro del paréntesis: ${b} · ${c} = ${b * c}.`),
+        L(`Finish the parentheses: ${a} − ${b * c} = ${n(inside).en}.`, `Klammer ausrechnen: ${a} − ${b * c} = ${n(inside).de}.`, `Calcula el paréntesis: ${a} − ${b * c} = ${n(inside).es}.`),
+        L(`Multiply, then add: ${n(inside).en} · ${d} + ${e} = ${n(prod).en} + ${e} = ${n(value).en}.`, `Erst multiplizieren, dann addieren: ${n(inside).de} · ${d} + ${e} = ${n(prod).de} + ${e} = ${n(value).de}.`, `Multiplica y luego suma: ${n(inside).es} · ${d} + ${e} = ${n(prod).es} + ${e} = ${n(value).es}.`),
+      ]
+    }
+    return ask(
+      ctx,
+      L('Simplify and calculate:', 'Vereinfache und berechne:', 'Simplifica y calcula:'),
+      { type: 'number', allowNegative: true },
+      { kind: 'number', value },
+      steps,
+      expression(pieces),
+      { kind: 'ka-int-expr', text },
+    )
+  }
   if (ctx.mode === 'abs') {
     const value = ctx.rng.int(-span, -1)
     return ask(ctx, L(`What is |${n(value).en}|?`, `Wie groß ist |${n(value).de}|?`, `¿Cuánto es |${n(value).es}|?`), { type: 'number' }, { kind: 'number', value: -value }, [

@@ -407,7 +407,7 @@ export function g5nfA(ctx: Ctx) {
     ), [
       L(`Common denominator: ${n(common).en}. The rewritten numerators are ${n(left).en} and ${n(right).en}.`, `Gemeinsamer Nenner: ${n(common).de}. Die neuen Zähler sind ${n(left).de} und ${n(right).de}.`, `Denominador común: ${n(common).es}. Los numeradores nuevos son ${n(left).es} y ${n(right).es}.`),
       L(`${n(left).en} − ${n(right).en} = ${n(left - right).en}, over ${n(common).en}.`, `${n(left).de} − ${n(right).de} = ${n(left - right).de}, über ${n(common).de}.`, `${n(left).es} − ${n(right).es} = ${n(left - right).es}, sobre ${n(common).es}.`),
-    ])
+    ], 0, { kind: 'ka-frac-op', n1: ln, d1: ld, n2: rn, d2: rd, op: '-' })
   }
   return fractionQuestion(ctx, a + b, common, L(
     `What is ${frac(0, n1, d1)} + ${frac(0, n2, d2)}?`,
@@ -416,7 +416,7 @@ export function g5nfA(ctx: Ctx) {
   ), [
     L(`The least common denominator of ${n(d1).en} and ${n(d2).en} is ${n(common).en}.`, `Der kleinste gemeinsame Nenner von ${n(d1).de} und ${n(d2).de} ist ${n(common).de}.`, `El mínimo común denominador de ${n(d1).es} y ${n(d2).es} es ${n(common).es}.`),
     L(`${frac(0, a, common)} + ${frac(0, b, common)} = ${frac(0, a + b, common)}.`, `${frac(0, a, common)} + ${frac(0, b, common)} = ${frac(0, a + b, common)}.`, `${frac(0, a, common)} + ${frac(0, b, common)} = ${frac(0, a + b, common)}.`),
-  ])
+  ], 0, { kind: 'ka-frac-op', n1, d1, n2, d2, op: '+' })
 }
 
 function gcdSafe(a: number, b: number): number {
@@ -456,6 +456,82 @@ export function g5nfB(ctx: Ctx) {
       L('Dividing by a fraction means multiplying by its reciprocal.', 'Durch einen Bruch teilen heißt mit seinem Kehrwert malnehmen.', 'Dividir entre una fracción es multiplicar por su recíproco.'),
       L(`${frac(0, 1, a)} × ${frac(0, b, 1)} = ${frac(0, b, a)}.`, `${frac(0, 1, a)} × ${frac(0, b, 1)} = ${frac(0, b, a)}.`, `${frac(0, 1, a)} × ${frac(0, b, 1)} = ${frac(0, b, a)}.`),
     ])
+  }
+  if (ctx.mode === 'measure') {
+    if (knobFlag(ctx, 'convert')) {
+      const specs = [
+        { unit: 'h', target: 'min', factor: 60, amounts: [2, 3, 4, 5], dens: [3, 4, 5, 6, 10, 12, 15, 20] },
+        { unit: 'km', target: 'm', factor: 1000, amounts: [2, 3, 4, 5], dens: [20, 25, 40, 50, 100, 200] },
+        { unit: 'kg', target: 'g', factor: 1000, amounts: [2, 3, 4, 5], dens: [20, 25, 40, 50, 100, 200] },
+        { unit: 'm', target: 'cm', factor: 100, amounts: [2, 3, 4, 5, 6], dens: [4, 5, 10, 20, 25] },
+        { unit: 'l', target: 'ml', factor: 1000, amounts: [2, 3, 4, 5], dens: [20, 25, 40, 50, 100] },
+      ]
+      const spec = ctx.rng.pick(specs)
+      const amount = ctx.rng.pick(spec.amounts)
+      const converted = amount * spec.factor
+      const validDens = spec.dens.filter((den) => converted % den === 0)
+      const d = ctx.rng.pick(validDens.length ? validDens : [spec.dens[0]])
+      let numer = ctx.rng.int(2, Math.min(d - 1, Math.max(3, Math.floor(d * 0.7))))
+      for (let t = 0; t < 10 && gcdSafe(numer, d) !== 1; t++) {
+        numer = ctx.rng.int(1, d - 1)
+      }
+      const value = (converted / d) * numer
+      return ask(
+        ctx,
+        L(
+          `Calculate in ${spec.target}: ${frac(0, numer, d)} of ${n(amount).en} ${spec.unit}`,
+          `Berechne in ${spec.target}: ${frac(0, numer, d)} von ${n(amount).de} ${spec.unit}`,
+          `Calcula en ${spec.target}: ${frac(0, numer, d)} de ${n(amount).es} ${spec.unit}`,
+        ),
+        { type: 'number' },
+        { kind: 'number', value },
+        [
+          L(
+            `Convert first: ${n(amount).en} ${spec.unit} = ${n(converted).en} ${spec.target}.`,
+            `Wandle zuerst um: ${n(amount).de} ${spec.unit} = ${n(converted).de} ${spec.target}.`,
+            `Convierte primero: ${n(amount).es} ${spec.unit} = ${n(converted).es} ${spec.target}.`,
+          ),
+          L(
+            `${n(converted).en} ÷ ${n(d).en} × ${n(numer).en} = ${n(value).en} ${spec.target}.`,
+            `${n(converted).de} ÷ ${n(d).de} × ${n(numer).de} = ${n(value).de} ${spec.target}.`,
+            `${n(converted).es} ÷ ${n(d).es} × ${n(numer).es} = ${n(value).es} ${spec.target}.`,
+          ),
+        ],
+        undefined,
+        { kind: 'ka-measure', n: numer, d, amount, unit: spec.unit, targetUnit: spec.target },
+      )
+    }
+    const unit = ctx.rng.pick(['kg', 'm', 'l', '€', 'cm', 'min'])
+    const d = ctx.rng.pick([3, 4, 5, 6, 8, 9, 10])
+    let numer = ctx.rng.int(2, d - 1)
+    for (let t = 0; t < 8 && gcdSafe(numer, d) !== 1; t++) numer = ctx.rng.int(1, d - 1)
+    const mult = ctx.rng.int(6, 32)
+    const amount = d * mult
+    const value = numer * mult
+    return ask(
+      ctx,
+      L(
+        `Calculate in ${unit}: ${frac(0, numer, d)} of ${n(amount).en} ${unit}`,
+        `Berechne in ${unit}: ${frac(0, numer, d)} von ${n(amount).de} ${unit}`,
+        `Calcula en ${unit}: ${frac(0, numer, d)} de ${n(amount).es} ${unit}`,
+      ),
+      { type: 'number' },
+      { kind: 'number', value },
+      [
+        L(
+          `Divide ${n(amount).en} ${unit} by ${n(d).en}: ${n(mult).en} ${unit}.`,
+          `Teile ${n(amount).de} ${unit} durch ${n(d).de}: ${n(mult).de} ${unit}.`,
+          `Divide ${n(amount).es} ${unit} entre ${n(d).es}: ${n(mult).es} ${unit}.`,
+        ),
+        L(
+          `Multiply by ${n(numer).en}: ${n(mult).en} × ${n(numer).en} = ${n(value).en} ${unit}.`,
+          `Multipliziere mit ${n(numer).de}: ${n(mult).de} × ${n(numer).de} = ${n(value).de} ${unit}.`,
+          `Multiplica por ${n(numer).es}: ${n(mult).es} × ${n(numer).es} = ${n(value).es} ${unit}.`,
+        ),
+      ],
+      undefined,
+      { kind: 'ka-measure', n: numer, d, amount, unit, targetUnit: unit },
+    )
   }
   if (ctx.mode === 'mulwhole') {
     const whole = ctx.rng.int(8, 36)

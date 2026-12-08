@@ -424,8 +424,21 @@ export function g4nbtB(ctx: Ctx) {
   )
 }
 
-function unlikePair(ctx: Ctx) {
-  const pool = [2, 3, 4, 5, 6, 8]
+function unlikePair(ctx: Ctx, cap = 12) {
+  if (cap > 24) {
+    const bigPool = [10, 20, 25, 30, 40, 50, 60, 80, 100].filter((d) => d <= cap)
+    const d1 = ctx.rng.pick(bigPool.length >= 2 ? bigPool : [20, 40])
+    let d2 = ctx.rng.pick(bigPool.length >= 2 ? bigPool : [50, 100])
+    let guard = 0
+    while (d2 === d1 && guard < 8) {
+      d2 = ctx.rng.pick(bigPool.length >= 2 ? bigPool : [50, 100])
+      guard += 1
+    }
+    const n1 = ctx.rng.int(2, Math.max(2, Math.floor(d1 * 0.45)))
+    const approx = Math.max(1, Math.min(d2 - 1, Math.round((n1 / d1) * d2) + ctx.rng.pick([-2, -1, 1, 2])))
+    return { d1, d2, n1, n2: approx }
+  }
+  const pool = [2, 3, 4, 5, 6, 8, 9, 10, 12].filter((d) => d <= Math.max(6, cap))
   const d1 = ctx.rng.pick(pool)
   let d2 = ctx.rng.pick(pool)
   let guard = 0
@@ -436,7 +449,7 @@ function unlikePair(ctx: Ctx) {
   return { d1, d2, n1: ctx.rng.int(1, d1 - 1), n2: ctx.rng.int(1, d2 - 1) }
 }
 
-export function fractionQuestion(ctx: Ctx, numer: number, den: number, prompt: Localized, steps: Localized[], whole = 0) {
+export function fractionQuestion(ctx: Ctx, numer: number, den: number, prompt: Localized, steps: Localized[], whole = 0, meta?: import('../lib/types').QuestionMeta) {
   const simple = knobFlag(ctx, 'simple')
   const [sn, sd] = simplify(whole ? whole * den + numer : numer, den)
   const shown = simple ? reducedMixed(sn, sd) : { whole, n: numer, d: den }
@@ -459,6 +472,8 @@ export function fractionQuestion(ctx: Ctx, numer: number, den: number, prompt: L
     { type: 'fraction', allowWhole: true, allowNegative: numer < 0 || whole < 0 },
     { kind: 'fraction', whole: shown.whole, n: shown.n, d: shown.d, simplified: simple },
     withForm,
+    undefined,
+    meta,
   )
 }
 
@@ -472,23 +487,110 @@ export function reducedMixed(numer: number, den: number) {
 }
 
 export function g4nfA(ctx: Ctx) {
-  const pool = densUpTo(knobNum(ctx, 'den', 6))
-  const d = ctx.rng.pick(pool)
-  const numer = ctx.rng.int(1, d - 1)
-  if (ctx.mode === 'order') {
-    const fracs = [0, 1, 2].map(() => {
-      const den = ctx.rng.pick(pool)
+  const cap = knobNum(ctx, 'den', 6)
+  const pool = densUpTo(Math.min(cap, 24))
+  if (ctx.mode === 'expand') {
+    const fCap = Math.max(2, Math.min(12, knobNum(ctx, 'factor', 3)))
+    const k = fCap <= 4 ? ctx.rng.int(2, fCap) : ctx.rng.int(Math.max(4, fCap - 2), fCap)
+    const d = cap > 24 ? ctx.rng.int(15, Math.min(95, cap)) : ctx.rng.int(5, Math.max(6, Math.min(20, cap)))
+    let numer = ctx.rng.int(2, d - 1)
+    for (let t = 0; t < 8 && gcd(numer, d) > 3; t++) numer = ctx.rng.int(2, d - 1)
+    const en = numer * k
+    const ed = d * k
+    return ask(
+      ctx,
+      L(
+        `Expand ${frac(0, numer, d)} by ${n(k).en}.`,
+        `Erweitere ${frac(0, numer, d)} mit ${n(k).de}.`,
+        `Amplifica ${frac(0, numer, d)} por ${n(k).es}.`,
+      ),
+      { type: 'fraction' },
+      { kind: 'fraction', n: en, d: ed, exact: true },
+      [
+        L(`Multiply both numerator and denominator by ${n(k).en}.`, `Multipliziere Zähler und Nenner mit ${n(k).de}.`, `Multiplica numerador y denominador por ${n(k).es}.`),
+        L(`${frac(0, numer, d)} = ${frac(0, en, ed)}.`, `${frac(0, numer, d)} = ${frac(0, en, ed)}.`, `${frac(0, numer, d)} = ${frac(0, en, ed)}.`),
+      ],
+      undefined,
+      { kind: 'ka-expand', n: numer, d, factor: k },
+    )
+  }
+  if (ctx.mode === 'line') {
+    const families = [
+      { common: 18, dens: [3, 6, 9] },
+      { common: 12, dens: [3, 4, 6] },
+      { common: 16, dens: [4, 8, 16] },
+      { common: 20, dens: [4, 5, 10] },
+    ]
+    const fam = ctx.rng.pick(families)
+    const picked: { n: number; d: number; val: number }[] = []
+    let guard = 0
+    while (picked.length < 3 && guard < 40) {
+      const den = fam.dens[picked.length % fam.dens.length] ?? fam.dens[0]
       const num = ctx.rng.int(1, den - 1)
-      return { num, den, value: num / den, id: `${num}-${den}-${ctx.rng.int(1, 9999)}` }
-    })
+      const [sn, sd] = simplify(num, den)
+      const val = sn / sd
+      if (!picked.some((item) => Math.abs(item.val - val) < 1e-6)) {
+        picked.push({ n: sn, d: sd, val })
+      }
+      guard += 1
+    }
+    const target = picked[0] ?? { n: 1, d: 2, val: 0.5 }
+    const fracs = picked.map(({ n: num, d: den }) => ({ n: num, d: den }))
+    const ticks = Math.round(target.val * fam.common)
+    return ask(
+      ctx,
+      L(
+        `Place ${frac(0, target.n, target.d)} on the number line (divided into ${n(fam.common).en} equal parts).`,
+        `Trage ${frac(0, target.n, target.d)} auf dem Zahlenstrahl ein (in ${n(fam.common).de} gleiche Teile geteilt).`,
+        `Ubica ${frac(0, target.n, target.d)} en la recta numérica (dividida en ${n(fam.common).es} partes iguales).`,
+      ),
+      { type: 'numberline', min: 0, max: 1, step: 1 / fam.common, fraction: true },
+      { kind: 'number', value: target.val, tolerance: 0.001 },
+      [
+        L(
+          `Rewrite ${frac(0, target.n, target.d)} with denominator ${n(fam.common).en}: ${frac(0, ticks, fam.common)}.`,
+          `Erweitere ${frac(0, target.n, target.d)} auf den Nenner ${n(fam.common).de}: ${frac(0, ticks, fam.common)}.`,
+          `Amplifica ${frac(0, target.n, target.d)} al denominador ${n(fam.common).es}: ${frac(0, ticks, fam.common)}.`,
+        ),
+        L(
+          `Count ${n(ticks).en} tick${ticks === 1 ? '' : 's'} from 0.`,
+          `Zähle ${n(ticks).de} Schritte von 0 nach rechts.`,
+          `Cuenta ${n(ticks).es} marcas desde 0.`,
+        ),
+      ],
+      undefined,
+      { kind: 'ka-line', fracs, target: { n: target.n, d: target.d }, commonDen: fam.common },
+    )
+  }
+  if (ctx.mode === 'order') {
+    const count = Math.min(5, Math.max(3, knobNum(ctx, 'qty', 4)))
+    const orderPool = pool.filter((den) => den <= 12)
+    const usePool = orderPool.length >= 3 ? orderPool : pool
+    const fracs: { num: number; den: number; value: number; id: string }[] = []
+    let guard = 0
+    while (fracs.length < count && guard < 60) {
+      const den = ctx.rng.pick(usePool)
+      const num = ctx.rng.int(1, den - 1)
+      const [sn, sd] = simplify(num, den)
+      const value = sn / sd
+      if (!fracs.some((item) => Math.abs(item.value - value) < 1e-6)) {
+        fracs.push({ num: sn, den: sd, value, id: `${sn}-${sd}-${ctx.rng.int(1, 9999)}` })
+      }
+      guard += 1
+    }
     const sorted = [...fracs].sort((a, b) => a.value - b.value || a.den - b.den)
-    const items = shuffleNotSorted(
+    const shownIds = shuffleNotSorted(
       fracs.map((item) => item.id),
       sorted.map((item) => item.id),
       ctx.rng,
-    ).map((id) => {
+    )
+    const items = shownIds.map((id) => {
       const item = fracs.find((entry) => entry.id === id)!
       return { id, label: L(frac(0, item.num, item.den), frac(0, item.num, item.den), frac(0, item.num, item.den)) }
+    })
+    const shownFracs = shownIds.map((id) => {
+      const item = fracs.find((entry) => entry.id === id)!
+      return { n: item.num, d: item.den }
     })
     return ask(
       ctx,
@@ -503,10 +605,12 @@ export function g4nfA(ctx: Ctx) {
           `De menor a mayor: ${sorted.map((item) => frac(0, item.num, item.den)).join(', ')}.`,
         ),
       ],
+      undefined,
+      { kind: 'ka-order', fracs: shownFracs },
     )
   }
   if (ctx.mode === 'compare') {
-    const pair = unlikePair(ctx)
+    const pair = unlikePair(ctx, cap)
     const left = pair.n1 / pair.d1
     const right = pair.n2 / pair.d2
     const sign = Math.abs(left - right) < 1e-9 ? '=' : left < right ? '<' : '>'
@@ -523,23 +627,38 @@ export function g4nfA(ctx: Ctx) {
         L('A common denominator makes the numerators easy to compare.', 'Ein gemeinsamer Nenner macht die Zähler leicht vergleichbar.', 'Un denominador común vuelve fáciles de comparar los numeradores.'),
         L(`${frac(0, pair.n1, pair.d1)} ${sign} ${frac(0, pair.n2, pair.d2)}.`, `${frac(0, pair.n1, pair.d1)} ${sign} ${frac(0, pair.n2, pair.d2)}.`, `${frac(0, pair.n1, pair.d1)} ${sign} ${frac(0, pair.n2, pair.d2)}.`),
       ],
+      undefined,
+      { kind: 'ka-compare', n1: pair.n1, d1: pair.d1, n2: pair.n2, d2: pair.d2 },
     )
   }
-  const k = ctx.rng.int(2, 4)
+  const baseDens = [3, 4, 5, 6, 7, 8, 9].filter((den) => den <= Math.max(4, cap))
+  const d0 = ctx.rng.pick(baseDens.length ? baseDens : [4])
+  const coprimes = Array.from({ length: d0 - 1 }, (_, i) => i + 1).filter((v) => gcd(v, d0) === 1)
+  const numer0 = ctx.rng.pick(coprimes.length ? coprimes : [1])
+  const fCap = Math.max(2, knobNum(ctx, 'factor', 4))
+  const kLo = cap >= 50 ? Math.min(24, Math.max(10, fCap)) : 2
+  const kHi = cap >= 50 ? Math.max(kLo, Math.min(48, Math.floor((cap * 2) / d0))) : Math.max(3, Math.min(14, fCap * 2))
+  const k = ctx.rng.int(kLo, kHi)
+  const shownN = numer0 * k
+  const shownD = d0 * k
   return fractionQuestion(
     ctx,
-    numer * k,
-    d * k,
-    L(`Write ${frac(0, numer * k, d * k)} in simplest form.`, `Schreibe ${frac(0, numer * k, d * k)} in der kürzesten Form.`, `Escribe ${frac(0, numer * k, d * k)} en su forma más simple.`),
+    shownN,
+    shownD,
+    L(`Reduce ${frac(0, shownN, shownD)} as far as possible.`, `Kürze ${frac(0, shownN, shownD)} so weit wie möglich.`, `Simplifica ${frac(0, shownN, shownD)} al máximo.`),
     [
       L(`Divide the numerator and the denominator by ${n(k).en}.`, `Teile Zähler und Nenner durch ${n(k).de}.`, `Divide el numerador y el denominador entre ${n(k).es}.`),
-      L(`${frac(0, numer * k, d * k)} = ${frac(0, numer, d)}.`, `${frac(0, numer * k, d * k)} = ${frac(0, numer, d)}.`, `${frac(0, numer * k, d * k)} = ${frac(0, numer, d)}.`),
+      L(`${frac(0, shownN, shownD)} = ${frac(0, numer0, d0)}.`, `${frac(0, shownN, shownD)} = ${frac(0, numer0, d0)}.`, `${frac(0, shownN, shownD)} = ${frac(0, numer0, d0)}.`),
     ],
+    0,
+    { kind: 'ka-reduce', n: shownN, d: shownD },
   )
 }
 
 export function g4nfB(ctx: Ctx) {
-  const denPool = densUpTo(knobNum(ctx, 'den', 10)).filter((item) => item >= 3)
+  const cap = knobNum(ctx, 'den', 10)
+  const bigPool = [24, 25, 28, 30, 32, 35, 36, 37, 40, 42, 45, 48, 50, 54, 56, 60].filter((item) => item <= cap)
+  const denPool = cap > 24 && bigPool.length ? bigPool : densUpTo(cap).filter((item) => item >= 3)
   const d = ctx.rng.pick(denPool.length ? denPool : [4])
   if (ctx.mode === 'mulwhole') {
     const whole = ctx.rng.int(2, 6)
@@ -572,15 +691,22 @@ export function g4nfB(ctx: Ctx) {
       ],
     )
   }
-  const a = ctx.rng.int(1, d - 1)
+  const allowImproper = knobFlag(ctx, 'improper')
+  let a = allowImproper && ctx.mode === 'add' ? ctx.rng.int(d + 2, d + Math.min(20, d - 1)) : ctx.rng.int(1, d - 1)
   let b = ctx.rng.int(1, d - 1)
   if (ctx.mode === 'sub') {
-    if (b > a) {
-      const swap = a
-      b = swap
+    if (d >= 12 && knobFlag(ctx, 'simple')) {
+      const divs = [2, 3, 4, 5, 6, 8, 9, 10, 12].filter((k) => d % k === 0 && k < d)
+      if (divs.length) {
+        const step = ctx.rng.pick(divs)
+        const diff = step * ctx.rng.int(1, Math.max(1, Math.floor((d - 2) / step) - 1))
+        const right = ctx.rng.int(2, Math.max(2, d - diff - 1))
+        a = right + diff
+        b = right
+      }
     }
     const left = Math.max(a, b)
-    const right = Math.min(a, b)
+    const right = Math.min(a, b) === left ? Math.max(1, left - 1) : Math.min(a, b)
     return fractionQuestion(
       ctx,
       left - right,
@@ -590,6 +716,8 @@ export function g4nfB(ctx: Ctx) {
         L('The denominators already match, so subtract the numerators.', 'Die Nenner stimmen schon, also subtrahiere die Zähler.', 'Los denominadores ya coinciden, así que resta los numeradores.'),
         L(`${frac(0, left, d)} − ${frac(0, right, d)} = ${frac(0, left - right, d)}.`, `${frac(0, left, d)} − ${frac(0, right, d)} = ${frac(0, left - right, d)}.`, `${frac(0, left, d)} − ${frac(0, right, d)} = ${frac(0, left - right, d)}.`),
       ],
+      0,
+      { kind: 'ka-frac-op', n1: left, d1: d, n2: right, d2: d, op: '-' },
     )
   }
   return fractionQuestion(
@@ -601,6 +729,8 @@ export function g4nfB(ctx: Ctx) {
       L('Same denominator: add the numerators and keep the denominator.', 'Gleicher Nenner: addiere die Zähler und behalte den Nenner.', 'Mismo denominador: suma los numeradores y conserva el denominador.'),
       L(`${frac(0, a, d)} + ${frac(0, b, d)} = ${frac(0, a + b, d)}.`, `${frac(0, a, d)} + ${frac(0, b, d)} = ${frac(0, a + b, d)}.`, `${frac(0, a, d)} + ${frac(0, b, d)} = ${frac(0, a + b, d)}.`),
     ],
+    0,
+    { kind: 'ka-frac-op', n1: a, d1: d, n2: b, d2: d, op: '+' },
   )
 }
 

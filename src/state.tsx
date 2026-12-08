@@ -10,6 +10,8 @@ interface PrintJob {
   id: string
   kind: 'blank' | 'teacher' | 'stats'
   test: TestRecord | null
+  versions?: TestRecord[]
+  withKey?: boolean
 }
 
 interface Store {
@@ -31,6 +33,7 @@ interface Store {
   resetProgress: () => void
   flash: (message: string) => void
   requestPrint: (kind: 'blank' | 'teacher', test: TestRecord) => void
+  requestMultiPrint: (versions: TestRecord[], withKey?: boolean) => void
   requestStatsPrint: () => void
   clearPrint: () => void
   openShare: (blueprint: Blueprint) => void
@@ -122,6 +125,7 @@ export function Provider({ children }: { children: ReactNode }) {
         window.setTimeout(() => setNotice((current) => (current === message ? null : current)), 2800)
       },
       requestPrint: (kind, test) => setPrintJob({ id: uid('p'), kind, test }),
+      requestMultiPrint: (versions, withKey = false) => setPrintJob({ id: uid('p'), kind: 'blank', test: versions[0] ?? null, versions, withKey }),
       requestStatsPrint: () => setPrintJob({ id: uid('p'), kind: 'stats', test: null }),
       clearPrint: () => setPrintJob(null),
       openShare: (blueprint) => setShare(blueprint),

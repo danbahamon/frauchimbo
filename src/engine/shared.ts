@@ -7,6 +7,7 @@ import type {
   Localized,
   MathPart,
   Question,
+  QuestionMeta,
   Response,
   Skill,
   Stimulus,
@@ -112,7 +113,7 @@ export function knobStr(ctx: Ctx, id: string, fallback: string) {
 }
 
 // Denominators a fraction question may use. The slider cap drops anything larger.
-export const DEN_POOL = [2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 16, 18, 20, 24]
+export const DEN_POOL = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 16, 18, 20, 24]
 
 export function densUpTo(cap: number) {
   const pool = DEN_POOL.filter((d) => d <= cap)
@@ -131,6 +132,7 @@ export function ask(
   answer: Answer,
   steps: Localized[],
   stimulus?: Stimulus,
+  meta?: QuestionMeta,
 ): Question {
   return {
     id: uid('q'),
@@ -141,6 +143,7 @@ export function ask(
     response,
     answer,
     steps: steps.map((text) => ({ text })),
+    ...(meta ? { meta } : {}),
   }
 }
 

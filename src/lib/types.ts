@@ -163,7 +163,7 @@ export type Response =
 
 export type Answer =
   | { kind: 'number'; value: number; tolerance?: number }
-  | { kind: 'fraction'; n: number; d: number; whole?: number; simplified?: boolean }
+  | { kind: 'fraction'; n: number; d: number; whole?: number; simplified?: boolean; exact?: boolean }
   | { kind: 'choice'; id: string }
   | { kind: 'compare'; sign: Sign }
   | { kind: 'order'; ids: string[] }
@@ -180,6 +180,27 @@ export interface Step {
   text: Localized
 }
 
+export type QuestionMeta =
+  | { kind: 'ka-int-expr'; text: string }
+  | { kind: 'ka-expand'; n: number; d: number; factor: number }
+  | { kind: 'ka-reduce'; n: number; d: number }
+  | { kind: 'ka-compare'; n1: number; d1: number; n2: number; d2: number }
+  | { kind: 'ka-order'; fracs: { n: number; d: number }[] }
+  | { kind: 'ka-line'; fracs: { n: number; d: number }[]; target: { n: number; d: number }; commonDen: number }
+  | { kind: 'ka-measure'; n: number; d: number; amount: number; unit: string; targetUnit: string }
+  | { kind: 'ka-frac-op'; n1: number; d1: number; n2: number; d2: number; op: '+' | '-' }
+  | {
+      kind: 'ka-odds'
+      classA: string
+      winsA: number
+      totalA: number
+      classB: string
+      winsB: number
+      totalB: number
+      speaker: string
+      favoredClass: string
+    }
+
 export interface Question {
   id: string
   skillId: string
@@ -189,6 +210,7 @@ export interface Question {
   answer: Answer
   steps: Step[]
   difficulty: number
+  meta?: QuestionMeta
 }
 
 export interface Profile {
@@ -235,6 +257,7 @@ export interface Blueprint {
   v: 1
   title?: Localized
   presetId?: string
+  layout?: 'ka2-6'
   items: BlueprintItem[]
 }
 

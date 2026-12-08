@@ -10,6 +10,11 @@ export function gradeAnswer(expected: Answer, given: Answer | null): GradeResult
   }
   if (expected.kind === 'fraction' && given.kind === 'fraction') {
     if (given.d <= 0) return 'incorrect'
+    if (expected.exact) {
+      return (given.whole ?? 0) === (expected.whole ?? 0) && given.n === expected.n && given.d === expected.d
+        ? 'correct'
+        : 'incorrect'
+    }
     const ev = fractionValue(expected.whole ?? 0, expected.n, expected.d)
     const gv = fractionValue(given.whole ?? 0, given.n, given.d)
     if (!Number.isFinite(gv) || Math.abs(ev - gv) > 1e-8) return 'incorrect'

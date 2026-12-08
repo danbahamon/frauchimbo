@@ -8,6 +8,7 @@ import { answerText } from '../lib/review'
 import { useStore } from '../state'
 import { QuestionStem, groupBySkill } from './visuals'
 import { MathText } from './MathText'
+import { KlassenarbeitSheet } from './KlassenarbeitSheet'
 
 function clock(ms: number) {
   const total = Math.max(0, Math.round(ms / 1000))
@@ -63,6 +64,13 @@ export function PrintSheet() {
   }
   const test = printJob.test
   if (!test) return null
+  if (printJob.kind === 'blank' && test.blueprint.layout === 'ka2-6') {
+    return (
+      <div className="print-root">
+        <KlassenarbeitSheet versions={printJob.versions?.length ? printJob.versions : [test]} withKey={printJob.withKey} />
+      </div>
+    )
+  }
   const title = tx(locale, test.blueprint.title) || t(locale, printJob.kind === 'teacher' ? 'print.teacher' : 'print.blank')
   const scored = test.correct.filter(Boolean).length
   const groups = new Map<string, { correct: number; total: number }>()
